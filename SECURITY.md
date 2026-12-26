@@ -17,7 +17,7 @@ A pull request that makes it easier to use a bait against real people will be tu
 ## Report in private
 
 Use GitHub's [private form](https://github.com/standing-order-labs/signbait/security/advisories/new).
-Please do not open a public issue.
+Please do not post it in an issue or in Discussions.
 
 Report these:
 

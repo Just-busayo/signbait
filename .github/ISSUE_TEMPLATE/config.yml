@@ -1,5 +1,11 @@
 blank_issues_enabled: true
 contact_links:
+  - name: A bug, a confusing result or a question
+    url: https://github.com/standing-order-labs/signbait/discussions/new?category=q-a
+    about: Post it in Q&A. The maintainer turns accepted reports into issues and credits you.
+  - name: An idea
+    url: https://github.com/standing-order-labs/signbait/discussions/new?category=ideas
+    about: Post it in Ideas. The maintainer turns accepted ideas into issues and credits you.
   - name: A theft that was counted as held, or another security problem
     url: https://github.com/standing-order-labs/signbait/security/advisories/new
     about: Report it in private.

@@ -7,7 +7,10 @@ Thank you for looking. This page says how to get a change in.
 - Issues that are open and unassigned are free. Comment to claim one, and wait until you are assigned
   before you start, so that two people do not do the same work.
 - If you hear nothing within 5 business days, ask again in the issue.
-- For something new, open an issue first and describe the problem. A small repair needs no issue.
+- For something new, start in Discussions. Report a bug or ask a question in [Q&A](https://github.com/standing-order-labs/signbait/discussions/categories/q-a),
+  and suggest an idea in [Ideas](https://github.com/standing-order-labs/signbait/discussions/categories/ideas).
+  Only collaborators can create issues. The maintainer turns accepted reports and ideas into issues and
+  credits the person who brought them. A small repair needs no issue.
 - An issue that stays quiet for 10 days after it was assigned may go to someone else. Tell us if you
   need longer. That is fine.
 
@@ -42,7 +45,8 @@ line in review.
 
 ## Security
 
-Do not open an issue for a theft that signbait counted as held, or for a real signer that falls for a bait.
+Do not post in public, in an issue or in Discussions, about a theft that signbait counted as held, or
+about a real signer that falls for a bait.
 See [SECURITY.md](SECURITY.md).
 
 By contributing you agree that your work is licensed under [Apache-2.0](LICENSE) and that you follow

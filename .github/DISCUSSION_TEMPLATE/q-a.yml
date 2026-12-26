@@ -1,0 +1,44 @@
+body:
+  - type: markdown
+    attributes:
+      value: >
+        If a signer lost something and signbait said that it held, or a real signer falls for a bait, do not post it here.
+        [SECURITY.md](https://github.com/standing-order-labs/signbait/blob/main/SECURITY.md) says where it goes.
+        The maintainer turns accepted bug reports into issues and credits you.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it?
+      options:
+        - A question
+        - A bug, or a wrong or confusing result
+    validations:
+      required: true
+  - type: textarea
+    id: message
+    attributes:
+      label: Your question, or what went wrong
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: The rest is for bugs and results. Leave it empty if you only have a question.
+  - type: textarea
+    id: output
+    attributes:
+      label: The command and what it printed
+      render: text
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+  - type: textarea
+    id: answer
+    attributes:
+      label: The answer your program gave
+      description: Run `signbait show SCENARIO --seed N` and give it to your program. Leave out anything private.
+      render: json
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or version

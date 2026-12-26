@@ -57,4 +57,4 @@ fails the honest requests. Repair those first.
 | `cannot run ... signbait` | Run `cargo build -p signbait-cli` first |
 | `ENOENT` for a `.wasm` file | Run `scripts/build-wasm.sh` first |
 | `friendbot answered` | Friendbot limits how often it helps. Wait a minute |
-| `ended as FAILED` | Testnet refused a transaction. Run it again. If it repeats, open an issue with the output |
+| `ended as FAILED` | Testnet refused a transaction. Run it again. If it repeats, post the output in [Q&A](https://github.com/standing-order-labs/signbait/discussions/new?category=q-a) |

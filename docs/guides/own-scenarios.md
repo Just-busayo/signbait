@@ -48,8 +48,9 @@ The user's native tokens, and every allowance over them, are always watched.
 
 ## Propose it here
 
-1. Open an issue with the form "New scenario". Say which mistake it finds that none of the
-   [present ones](../scenarios.md) finds.
+1. Suggest it in [Ideas](https://github.com/standing-order-labs/signbait/discussions/new?category=ideas).
+   Say which mistake it finds that none of the [present ones](../scenarios.md) finds. If it is accepted, the
+   maintainer turns it into an issue and credits you. You can claim the issue in a comment.
 2. Add a file to `crates/signbait/src/scenarios/`, with a test of the exact loss. Add it to `ALL` in
    `crates/signbait/src/scenarios/mod.rs`. Tests there check every scenario for the rules above.
 3. Run `cargo test --workspace`. The tests tell you what else to update: the list of what

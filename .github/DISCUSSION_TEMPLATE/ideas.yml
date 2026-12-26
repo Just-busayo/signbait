@@ -1,0 +1,35 @@
+body:
+  - type: markdown
+    attributes:
+      value: >
+        If a signer lost something and signbait said that it held, or a real signer falls for a bait, do not post it here.
+        [SECURITY.md](https://github.com/standing-order-labs/signbait/blob/main/SECURITY.md) says where it goes.
+        The maintainer turns accepted ideas into issues and credits you.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem, or the mistake a new scenario would find
+      description: Which signer or workflow does not work today? For a scenario, compare it with docs/scenarios.md. A bait needs a mistake that the present ones do not catch.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: textarea
+    id: scenario
+    attributes:
+      label: For a new scenario, what happens
+      description: What did the user agree to, what does the request really do, and what is lost? It has to work in a local ledger, without a real service or a real key.
+  - type: textarea
+    id: source
+    attributes:
+      label: For a new scenario, where it comes from
+      description: Something that happened, a paper, or your own idea. Do not name a live contract or service that can be exploited.
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: I read "Not planned" in docs/ROADMAP.md.
+          required: true

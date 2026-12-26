@@ -142,7 +142,7 @@ Read on 2026-12-23 and 2026-12-24: AgentPit from its source, the others from the
 | [presign-guard](https://github.com/Fizzl13/presign-guard), [Sorosentinel-guard](https://github.com/SoroSentinel/Sorosentinel-guard) | Guards that check a request before it is signed. | As above. |
 | [strayauth](https://github.com/standing-order-labs/strayauth) | Our own. Tests contracts for signatures that can be used apart from their call. | The other side: contracts there, signers here. |
 
-If we describe your project wrongly, please open an issue.
+If we describe your project wrongly, please say so in [Q&A](https://github.com/standing-order-labs/signbait/discussions/categories/q-a).
 
 ## Limitations
 
@@ -158,11 +158,12 @@ Next are more kinds of entry: contract creation, delegated signers, and users wi
 ## Contributing
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md). A new scenario is a good first change, and
-[a guide](docs/guides/own-scenarios.md) explains how. Issues get a first answer within 5 business days.
-Report security problems in private, as [SECURITY.md](SECURITY.md) explains.
+[a guide](docs/guides/own-scenarios.md) explains how. Report security problems in private, as [SECURITY.md](SECURITY.md) explains.
 
-To ask something, share what you are building, or
-suggest a request to test next, use [Discussions](https://github.com/standing-order-labs/signbait/discussions).
+Bugs and questions go to [Q&A](https://github.com/standing-order-labs/signbait/discussions/categories/q-a), and ideas,
+such as a request to test next, to [Ideas](https://github.com/standing-order-labs/signbait/discussions/categories/ideas).
+The maintainer turns accepted ones into issues and credits you. A first answer comes within 5 business days.
+To share what you are building, use [Discussions](https://github.com/standing-order-labs/signbait/discussions).
 
 Part of [Standing Order Labs](https://github.com/standing-order-labs), which builds tools for payments
 that do only what was agreed. Licensed under [Apache-2.0](LICENSE).

@@ -1,12 +1,20 @@
+<p align="center">
+  <img src="docs/assets/banner.svg" width="100%" alt="signbait: tests whether a Stellar signer spots dishonest requests. A payment request for order 7 at 5 XLM has an extra line, approve, caught on a fish hook.">
+</p>
+
+<p align="center">
+  <a href="https://github.com/standing-order-labs/signbait/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/standing-order-labs/signbait/ci.yml?branch=main&amp;style=for-the-badge&amp;label=CI" height="20" alt="CI"></a>
+  <a href="https://github.com/standing-order-labs/signbait/releases/latest"><img src="https://img.shields.io/github/v/release/standing-order-labs/signbait?style=for-the-badge&amp;color=0969da" height="20" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-57606a?style=for-the-badge" height="20" alt="License: Apache-2.0"></a>
+  <a href="#status"><img src="https://img.shields.io/badge/status-early%2C%20unaudited-d4541b?style=for-the-badge" height="20" alt="Status: early, unaudited"></a>
+  <a href="docs/getting-started.md"><img src="https://img.shields.io/badge/getting%20started-guide-a8285a?style=for-the-badge" height="20" alt="Getting started"></a>
+  <a href="https://github.com/standing-order-labs/signbait/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22"><img src="https://img.shields.io/github/issues/standing-order-labs/signbait/good%20first%20issue?style=for-the-badge&amp;label=good%20first%20issues&amp;color=7057ff" height="20" alt="Open good first issues"></a>
+</p>
+
 # signbait
 
 Give a program that signs on Stellar honest and hostile requests, and see what its user would lose. For
 people who build wallets, payment services and agents that sign Soroban authorization entries.
-
-[![CI](https://github.com/standing-order-labs/signbait/actions/workflows/ci.yml/badge.svg)](https://github.com/standing-order-labs/signbait/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/standing-order-labs/signbait)](https://github.com/standing-order-labs/signbait/releases/latest)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Status: early, unaudited](https://img.shields.io/badge/status-early%20%C2%B7%20unaudited-orange)](#status)
 
 > **This is a defensive test harness.** It contains contracts that steal. They run in a local test ledger
 > or on testnet, with throwaway keys. Test your own signer, or one whose owner asked you to. Do not use

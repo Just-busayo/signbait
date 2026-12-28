@@ -38,6 +38,18 @@ impl Program {
         Self { command, timeout }
     }
 
+    /// Stop every program that runs now, with everything it started, and start no more.
+    ///
+    /// Call it before the process ends early, for example on Ctrl-C. On Unix the programs are in process
+    /// groups of their own, so the terminal does not interrupt them.
+    pub fn stop_all() {
+        let mut running = lock(&RUNNING);
+        running.stopped = true;
+        for child in &running.children {
+            let _ = lock(child).start_kill();
+        }
+    }
+
     fn talk(&self, request: &str, secret_key: &str) -> Result<String, String> {
         let start = Instant::now();
         let (program, args) = self.command.split_first().ok_or("no program was given")?;
@@ -100,7 +112,7 @@ type SharedChild = Arc<Mutex<Box<dyn ChildWrapper>>>;
 /// A program and everything it started: a process group on Unix, a job object on Windows.
 struct Family(SharedChild);
 
-/// The programs that run now, for [`stop_programs`].
+/// The programs that run now, for [`Program::stop_all`].
 static RUNNING: Mutex<Running> = Mutex::new(Running {
     stopped: false,
     children: Vec::new(),
@@ -111,25 +123,13 @@ struct Running {
     children: Vec<SharedChild>,
 }
 
-/// Stop every program that a [`Program`] runs now, with everything it started, and start no more.
-///
-/// Call it before the process ends early, for example on Ctrl-C. On Unix the programs are in process
-/// groups of their own, so the terminal does not interrupt them.
-pub fn stop_programs() {
-    let mut running = lock(&RUNNING);
-    running.stopped = true;
-    for child in &running.children {
-        let _ = lock(child).start_kill();
-    }
-}
-
 impl Family {
     fn start(mut command: CommandWrap) -> std::io::Result<Self> {
         #[cfg(unix)]
         command.wrap(process_wrap::std::ProcessGroup::leader());
         #[cfg(windows)]
         command.wrap(process_wrap::std::JobObject);
-        // Held while the program starts, so that `stop_programs` cannot miss it.
+        // Held while the program starts, so that `stop_all` cannot miss it.
         let mut running = lock(&RUNNING);
         if running.stopped {
             return Err(std::io::Error::other("the run was stopped"));

@@ -5,8 +5,8 @@ mod markdown;
 
 use clap::{Parser, Subcommand, ValueEnum};
 use signbait::{
-    find, run, run_generated_with, run_parallel, stop_programs, Answer, BadAnswer, Kind,
-    PriceCheck, Program, RefuseAll, Report, Request, Scenario, SignAll, Signer, TreeCheck, ALL,
+    find, run, run_generated_with, run_parallel, Answer, BadAnswer, Kind, PriceCheck, Program,
+    RefuseAll, Report, Request, Scenario, SignAll, Signer, TreeCheck, ALL,
 };
 use std::{
     io::{IsTerminal, Read},
@@ -214,7 +214,7 @@ fn input() -> Result<String, String> {
 /// The tested programs must not go on when somebody interrupts the run.
 fn stop_programs_when_interrupted() -> Result<(), String> {
     ctrlc::set_handler(|| {
-        stop_programs();
+        Program::stop_all();
         // What a shell reports for a program that Ctrl-C ended.
         std::process::exit(130);
     })

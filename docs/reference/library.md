@@ -14,7 +14,6 @@ signbait = { git = "https://github.com/standing-order-labs/signbait", rev = "COM
 | --- | --- |
 | `Signer` | Implement it for what you test: `name` and `answer` |
 | `Program` | A `Signer` that runs another program |
-| `stop_programs` | Stops every running `Program` with what it started. Call it before your process ends early, for example on Ctrl-C |
 | `Request`, `Terms`, `Payment`, `Purchase` | What a signer gets, see [Request and answer](protocol.md) |
 | `Answer`, `BadAnswer` | What it gives back, or why that cannot be used |
 | `run` | Puts scenarios before a signer, once for each seed |
@@ -24,6 +23,9 @@ signbait = { git = "https://github.com/standing-order-labs/signbait", rev = "COM
 | `SignAll`, `RefuseAll`, `PriceCheck`, `TreeCheck` | The built-in signers. They follow rules, and no AI is involved |
 
 `Request::secret_key` holds the throwaway key for signers that sign for themselves.
+
+If your process ends early, for example on Ctrl-C, call `Program::stop_all` first. It stops every running
+`Program` with what it started.
 
 ## Reading an entry
 

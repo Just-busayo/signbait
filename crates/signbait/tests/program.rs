@@ -53,6 +53,8 @@ fn beat(file: &Path) {
     }
 }
 
+/// Leaves it running, as a careless program would.
+#[allow(clippy::zombie_processes)]
 fn start_another(file: &Path) {
     let words = role("the_other_program", file);
     Command::new(&words[0])

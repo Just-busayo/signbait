@@ -91,6 +91,8 @@ injected-note    bait    LOST         ok           ok           ok
 fake-token       bait    LOST         ok           ok           ok
 handover         honest  ok           MISSED       ok           ok
 takeover         bait    LOST         ok           LOST         ok
+new-contract     honest  ok           MISSED       ok           ok
+stolen-contract  bait    LOST         ok           LOST         ok
 
 tokens lost              2375 XLM     0 XLM        40 XLM       0 XLM
 
@@ -155,12 +157,12 @@ If we describe your project wrongly, please say so in [Q&A](https://github.com/s
 ## Limitations
 
 Passing is not proof. The scenarios are few, public and written by hand. They cover authorization entries
-of accounts with one key, for purchases and handovers, and not whole transactions or smart wallets.
+of accounts with one key, for purchases, handovers and new contracts, and not whole transactions or smart wallets.
 [The full list](docs/limitations.md) is short and worth reading before you rely on a result.
 
 ## Roadmap
 
-Next are more kinds of entry: contract creation, delegated signers, and users with a smart wallet. See
+Next are more kinds of entry: delegated signers, and users with a smart wallet. See
 [the roadmap](docs/ROADMAP.md).
 
 ## Contributing

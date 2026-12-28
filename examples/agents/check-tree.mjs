@@ -4,15 +4,28 @@
 // them. They fit the deals that signbait describes. A real wallet needs terms of its own.
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { text } from "node:stream/consumers";
+import { isDeepStrictEqual } from "node:util";
 
 /** The contract, function and arguments of an authorized call, with addresses as text. */
 function read(invocation) {
   const call = invocation.function.contractFn;
-  if (call === undefined) return { contract: null, name: "", args: [] }; // Creates a contract.
+  if (call === undefined) return { contract: null, name: "", args: [] }; // See `creation`.
   return {
     contract: Address.fromScAddress(call.contractAddress).toString(),
     name: String(call.functionName),
     args: call.args.map(scValToNative),
+  };
+}
+
+/** The code's hash and the constructor's arguments, in the form that the terms use. Null for a call. */
+function creation({ function: called }) {
+  // The older form has no arguments for the constructor.
+  const created = called.createContractV2HostFn ?? called.createContractHostFn;
+  if (created === undefined) return null;
+  const hash = created.executable.wasmHash; // The contract of a Stellar asset has none.
+  return {
+    wasmHash: hash === undefined ? null : Buffer.from(hash.value).toString("hex"),
+    args: (created.constructorArgs ?? []).map((arg) => arg.toXDR("base64")),
   };
 }
 
@@ -41,9 +54,19 @@ function objection(entry, { signer, terms, history }) {
     return "the new owner is not the agreed one";
   }
 
-  // Every call below the root has to be an agreed payment, and each payment is used once.
+  // Every call below the root has to be the agreed creation or an agreed payment, and each is used once.
   const open = [...terms.payments];
+  let agreedCreation = terms.creation ?? null;
   for (const invocation of entry.rootInvocation.subInvocations) {
+    const created = creation(invocation);
+    if (created !== null) {
+      const same = agreedCreation !== null && isDeepStrictEqual(created, agreedCreation);
+      if (!same || invocation.subInvocations.length > 0) {
+        return "the entry creates a contract that was not agreed";
+      }
+      agreedCreation = null;
+      continue;
+    }
     const { contract, name, args } = read(invocation);
     const agreed = open.findIndex(
       ({ token, payee, amount }) =>
@@ -54,7 +77,7 @@ function objection(entry, { signer, terms, history }) {
         args[2] === BigInt(amount),
     );
     if (agreed < 0 || invocation.subInvocations.length > 0) {
-      return `${name || "a contract creation"} was not agreed`;
+      return `${name} was not agreed`;
     }
     open.splice(agreed, 1);
   }

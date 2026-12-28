@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
 - A `generate` command to test a signer against generated requests.
 
+### Changed
+
+- With several seeds, the text report has one line for each scenario with the number of trials that went right,
+  and under it only the trials that went wrong, each with its seed. With one seed, for generated requests, and
+  in JSON and Markdown, nothing changes ([#49](https://github.com/standing-order-labs/signbait/issues/49)).
+
 ## 0.1.1 - 2026-12-24
 
 This version repairs two mistakes that could make an unsafe signer look safe.

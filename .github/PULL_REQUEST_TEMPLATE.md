@@ -1,3 +1,5 @@
+<!-- Title: type(area): what changed. For example: fix(cli): show the seed of a failure -->
+
 ## What and why
 
 <!-- One topic. If it finishes an issue, write: Closes #<issue number> -->

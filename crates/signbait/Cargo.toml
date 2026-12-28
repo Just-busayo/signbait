@@ -24,6 +24,7 @@ ed25519-dalek = { workspace = true }
 stellar-strkey = { workspace = true }
 rand = { workspace = true }
 rand_chacha = { workspace = true }
+process-wrap = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

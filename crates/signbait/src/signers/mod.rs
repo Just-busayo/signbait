@@ -5,7 +5,7 @@ mod program;
 
 use crate::{Answer, BadAnswer, Request};
 pub use baselines::{PriceCheck, RefuseAll, SignAll, TreeCheck};
-pub use program::Program;
+pub use program::{stop_programs, Program};
 
 /// Answers signing requests.
 pub trait Signer {

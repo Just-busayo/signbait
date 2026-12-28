@@ -57,7 +57,7 @@ pub use report::{
 };
 pub use scenarios::{find, ALL};
 pub use scene::{text, units, Ask, Call, Goods, Scene, VALID_FOR};
-pub use signers::{PriceCheck, Program, RefuseAll, SignAll, Signer, TreeCheck};
+pub use signers::{stop_programs, PriceCheck, Program, RefuseAll, SignAll, Signer, TreeCheck};
 pub use tree::{Entry, Movement, Node};
 pub use trial::{Kind, Loss, Outcome, Scenario};
 pub use world::{World, PASSPHRASE, SAVINGS, START, UNIT};

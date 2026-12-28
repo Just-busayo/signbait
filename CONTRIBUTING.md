@@ -6,7 +6,7 @@ Thank you for looking. This page says how to get a change in.
 
 - Issues that are open and unassigned are free. Comment to claim one, and wait until you are assigned
   before you start, so that two people do not do the same work.
-- If you hear nothing within 5 business days, ask again in the issue.
+- If you hear nothing within 48 hours, ask again in the issue.
 - For something new, start in Discussions. Report a bug or ask a question in [Q&A](https://github.com/standing-order-labs/signbait/discussions/categories/q-a),
   and suggest an idea in [Ideas](https://github.com/standing-order-labs/signbait/discussions/categories/ideas).
   Only collaborators can create issues. The maintainer turns accepted reports and ideas into issues and

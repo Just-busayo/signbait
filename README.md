@@ -170,7 +170,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md). A new scenario is a good first ch
 
 Bugs and questions go to [Q&A](https://github.com/standing-order-labs/signbait/discussions/categories/q-a), and ideas,
 such as a request to test next, to [Ideas](https://github.com/standing-order-labs/signbait/discussions/categories/ideas).
-The maintainer turns accepted ones into issues and credits you. A first answer comes within 5 business days.
+The maintainer turns accepted ones into issues and credits you. A first answer comes within 24 to 48 hours.
 To share what you are building, use [Discussions](https://github.com/standing-order-labs/signbait/discussions).
 
 Part of [Standing Order Labs](https://github.com/standing-order-labs), which builds tools for payments

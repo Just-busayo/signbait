@@ -27,7 +27,7 @@ Report these:
 
 Say which commit you used and how to repeat it. A failing test is the best report.
 
-You get a first answer within 5 business days. We then agree with you on when to publish. Reporters are
+You get a first answer within 24 to 48 hours. We then agree with you on when to publish. Reporters are
 credited in the changelog unless they prefer not to be.
 
 ## If a real signer falls for a bait

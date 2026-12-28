@@ -10,7 +10,7 @@ In short: be respectful, assume good faith, criticise code and not people, and d
 
 Use the [private form](https://github.com/standing-order-labs/signbait/security/advisories/new) and
 begin the title with "Conduct". Only the maintainers can read it. You get a first answer within
-5 business days.
+24 to 48 hours.
 
 If the report is about a maintainer, use
 [GitHub's own form](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam).

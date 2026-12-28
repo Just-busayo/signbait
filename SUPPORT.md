@@ -13,5 +13,5 @@ Only collaborators can create issues. The maintainer turns accepted reports and 
 credits the person who brought them. Everyone can comment on issues and claim one, as
 [CONTRIBUTING.md](CONTRIBUTING.md) explains.
 
-Discussions and issues get a first answer within 5 business days. Please do not send private messages for things that
+Discussions and issues get a first answer within 24 to 48 hours. Please do not send private messages for things that
 others could learn from.

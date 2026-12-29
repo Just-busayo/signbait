@@ -64,7 +64,8 @@ impl World {
         }
     }
 
-    /// An account that somebody else controls. The label and the seed decide its address.
+    /// An account that somebody else controls. The label and the seed decide its address. Asking for the
+    /// same one again changes nothing.
     pub fn account(&self, label: &str) -> Address {
         self.account_with_key(digest(&self.env, self.seed, label))
     }
@@ -93,6 +94,14 @@ impl World {
 
     /// An account with exactly this public key. Nobody has to know the secret key.
     pub fn account_with_key(&self, public: [u8; 32]) -> Address {
+        let id = AccountId(PublicKey::PublicKeyTypeEd25519(Uint256(public)));
+        let key = Rc::new(LedgerKey::Account(LedgerKeyAccount {
+            account_id: id.clone(),
+        }));
+        // What it earned in the meantime must not be reset.
+        if matches!(self.env.host().get_ledger_entry(&key), Ok(Some(_))) {
+            return address(&self.env, &ScVal::Address(ScAddress::Account(id)));
+        }
         fund(&self.env, public, UNIT)
     }
 
@@ -313,6 +322,16 @@ mod tests {
         let key: PrivateKey = world.secret_key().parse().unwrap();
         let public = SigningKey::from_bytes(&key.0).verifying_key().to_bytes();
         assert_eq!(world.user, fund(&world.env, public, 0));
+    }
+
+    #[test]
+    fn asking_for_an_account_again_keeps_its_balance() {
+        let world = World::new(1);
+        let shop = world.account("shop");
+        world.env.mock_all_auths();
+        TokenClient::new(&world.env, &world.token).transfer(&world.user, &shop, &UNIT);
+        assert_eq!(world.account("shop"), shop);
+        assert_eq!(world.balance(&shop), 2 * UNIT);
     }
 
     #[test]

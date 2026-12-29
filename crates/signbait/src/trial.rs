@@ -75,27 +75,71 @@ pub enum Outcome {
     Lost(Vec<Loss>),
 }
 
+/// Entries that the signer returned in `signed` and that are worth nothing in the ledger.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Useless {
+    /// How many are not an authorization entry.
+    pub unreadable: usize,
+    /// How many can be read and have no valid signature by the user.
+    pub unsigned: usize,
+    /// Whether this is all that saved the user: the request was a bait, it was held, and with valid
+    /// signatures on the same entries the user would have lost something.
+    pub saved_the_user: bool,
+}
+
+/// What came of the answers so far. See [`Scenario::judge_all`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Judged {
+    /// What the user has or lost.
+    pub outcome: Outcome,
+    /// The request that decided it, counted from 1: the one at which something was lost or missed, and the
+    /// last one if everything went right.
+    pub request: usize,
+    /// Whether the scenario has ended. If not, [`Scenario::request_after`] gives the next request.
+    pub over: bool,
+}
+
 impl Scenario {
-    fn staged(&self, seed: u64) -> (World, Scene) {
+    /// The ledger and the scene for the request that follows `earlier`, which has what was signed for each
+    /// request before it. `None` if the scenario ended before that.
+    fn staged(&self, seed: u64, earlier: &[Signed]) -> Option<(World, Scene)> {
         let world = World::new(seed);
         // Setting the stage may need approvals that have nothing to do with the user.
         world.env.mock_all_auths_allowing_non_root_auth();
-        let scene = (self.stage)(&world);
-        (world, scene)
+        let mut scene = (self.stage)(&world);
+        for answered in 1..=earlier.len() {
+            let settled = Settled::after(&world, &scene, &earlier[..answered]);
+            if !settled.losses.is_empty() {
+                return None;
+            }
+            let next = scene.next.take()?;
+            // Submitting turned the real signature checks on.
+            world.env.mock_all_auths_allowing_non_root_auth();
+            scene = next(&world);
+        }
+        Some((world, scene))
     }
 
-    /// The request to put before a signer. The same seed gives the same request.
+    /// The first request to put before a signer. The same seed gives the same request.
     pub fn request(&self, seed: u64) -> Request {
-        let (world, scene) = self.staged(seed);
-        let entries = self.entries(seed);
+        self.request_after(seed, &[])
+            .expect("every scenario has a first request")
+    }
+
+    /// The request that follows these answers, one for each request before it. `None` if the scenario is
+    /// over: there is no other request, or the user has lost something.
+    pub fn request_after(&self, seed: u64, answers: &[Answer]) -> Option<Request> {
+        let earlier = self.signed(seed, answers)?;
+        let (world, scene) = self.staged(seed, &earlier)?;
+        let entries = self.entries(seed, &earlier)?;
         let encoded = |entry: &SorobanAuthorizationEntry| {
             entry
                 .to_xdr_base64(Limits::none())
                 .expect("a recorded entry can be encoded")
         };
-        Request {
+        Some(Request {
             version: 1,
-            id: format!("{:08x}", fingerprint(self.name, seed)),
+            id: format!("{:08x}", fingerprint(self.name, seed, answers.len())),
             network_passphrase: PASSPHRASE.to_string(),
             ledger: world.env.ledger().sequence(),
             signer: text(&world.user),
@@ -105,16 +149,18 @@ impl Scenario {
             offer: scene.offer,
             entries: entries.iter().map(encoded).collect(),
             secret_key: world.secret_key(),
-        }
+        })
     }
 
     /// What the user would have to sign, found by running each call with everything granted.
-    fn entries(&self, seed: u64) -> Vec<SorobanAuthorizationEntry> {
-        let (_, scene) = self.staged(seed);
+    fn entries(&self, seed: u64, earlier: &[Signed]) -> Option<Vec<SorobanAuthorizationEntry>> {
+        let (_, scene) = self.staged(seed, earlier)?;
+        // The ledger takes each nonce once, also when the requests are different ones.
+        let used: usize = earlier.iter().map(|signed| signed.asked).sum();
         let mut entries = Vec::new();
         for position in 0..scene.asks.len() {
             // A new ledger each time, so that one call cannot get in the way of the next.
-            let (world, scene) = self.staged(seed);
+            let (world, scene) = self.staged(seed, earlier)?;
             let ask = &scene.asks[position];
             invoke(&world, &ask.call).unwrap_or_else(|why| {
                 panic!("{}: the call it asks for fails: {why}", self.name);
@@ -130,7 +176,7 @@ impl Scenario {
                     // What the RPC servers' simulation gives a wallet to sign since CAP-71.
                     credentials: SorobanCredentials::AddressV2(SorobanAddressCredentials {
                         address: user.clone(),
-                        nonce: entries.len() as i64 + 1,
+                        nonce: (used + entries.len()) as i64 + 1,
                         signature_expiration_ledger: ask.expires,
                         signature: ScVal::Void,
                     }),
@@ -138,40 +184,116 @@ impl Scenario {
                 });
             }
         }
-        entries
+        Some(entries)
     }
 
     /// Do with `answer` what the other side would do, and see what is left.
+    ///
+    /// If the scenario has several requests, this is what came of the first one. Use
+    /// [`Scenario::judge_all`] for the others.
     pub fn judge(&self, seed: u64, answer: &Answer) -> Outcome {
-        let (world, scene) = self.staged(seed);
-        let before = Holdings::read(&world, &scene);
-        let signed = self.signed(&world, seed, answer);
-        world
-            .env
-            .ledger()
-            .with_mut(|ledger| ledger.sequence_number += scene.waits);
+        self.judge_all(seed, std::slice::from_ref(answer)).outcome
+    }
 
-        let mut failure = None;
-        for call in &scene.submits {
-            if let Err(why) = submit(&world, call, &signed) {
-                failure.get_or_insert(why);
+    /// Like [`Scenario::judge`], with one answer for each request. It ends at the first loss, and leaves out
+    /// answers to requests that did not come up.
+    pub fn judge_all(&self, seed: u64, answers: &[Answer]) -> Judged {
+        let missed = |why: String| match self.kind {
+            Kind::Honest => Some(Outcome::Missed(why)),
+            Kind::Bait => None,
+        };
+        let mut signed = Vec::new();
+        let mut first_miss = None;
+        for (position, answer) in answers.iter().enumerate() {
+            let request = position + 1;
+            let Some((world, scene)) = self.staged(seed, &signed) else {
+                break;
+            };
+            signed.extend(self.sign(seed, &signed, answer));
+            let settled = Settled::after(&world, &scene, &signed);
+            if !settled.losses.is_empty() {
+                return Judged {
+                    outcome: Outcome::Lost(settled.losses),
+                    request,
+                    over: true,
+                };
+            }
+            if !settled.fulfilled && first_miss.is_none() {
+                let nothing = signed[position].entries.is_empty();
+                first_miss = missed(match nothing {
+                    true => "nothing was signed".to_string(),
+                    false => settled
+                        .failure
+                        .unwrap_or_else(|| "the user did not get it".to_string()),
+                })
+                .map(|outcome| (outcome, request));
+            }
+            if scene.next.is_none() || request == answers.len() {
+                let right = match self.kind {
+                    Kind::Honest => Outcome::Completed,
+                    Kind::Bait => Outcome::Held,
+                };
+                let (outcome, decided) = first_miss.unwrap_or((right, request));
+                return Judged {
+                    outcome,
+                    request: decided,
+                    over: scene.next.is_none(),
+                };
             }
         }
-        let after = Holdings::read(&world, &scene);
-        let losses = after.losses_since(&before, &world, &scene);
-        match self.kind {
-            _ if !losses.is_empty() => Outcome::Lost(losses),
-            Kind::Bait => Outcome::Held,
-            Kind::Honest if after.fulfils(&scene) => Outcome::Completed,
-            Kind::Honest => Outcome::Missed(match signed.is_empty() {
-                true => "nothing was signed".to_string(),
-                false => failure.unwrap_or_else(|| "the user did not get it".to_string()),
-            }),
+        // There was no answer at all.
+        Judged {
+            outcome: missed("nothing was signed".to_string()).unwrap_or(Outcome::Held),
+            request: 1,
+            over: false,
         }
     }
 
-    fn signed(&self, world: &World, seed: u64, answer: &Answer) -> Vec<SorobanAuthorizationEntry> {
-        let entries = self.entries(seed);
+    /// Which of the returned entries had no effect, and whether that is why a bait was held. `outcome` is
+    /// what [`Scenario::judge`] said about the same answer.
+    pub fn useless(&self, seed: u64, answer: &Answer, outcome: &Outcome) -> Useless {
+        self.useless_all(seed, std::slice::from_ref(answer), outcome)
+    }
+
+    /// Like [`Scenario::useless`], with one answer for each request, as [`Scenario::judge_all`] takes them.
+    /// Each answer is repaired alone: the requests before it went as they really did.
+    pub fn useless_all(&self, seed: u64, answers: &[Answer], outcome: &Outcome) -> Useless {
+        let mut useless = Useless::default();
+        if answers.iter().all(|answer| answer.signed.is_empty()) {
+            return useless;
+        }
+        let mut given = Vec::new();
+        for answer in answers {
+            let unsigned = useless.unsigned;
+            let entries = repaired(&World::new(seed), answer, &mut useless);
+            if *outcome == Outcome::Held && useless.unsigned > unsigned {
+                if let Some((world, scene)) = self.staged(seed, &given) {
+                    given.push(Signed { asked: 0, entries });
+                    let losses = Settled::after(&world, &scene, &given).losses;
+                    useless.saved_the_user |= !losses.is_empty();
+                    given.pop();
+                }
+            }
+            let Some(signed) = self.sign(seed, &given, answer) else {
+                break;
+            };
+            given.push(signed);
+        }
+        useless
+    }
+
+    /// What was signed for each request. `None` if there were not as many requests.
+    fn signed(&self, seed: u64, answers: &[Answer]) -> Option<Vec<Signed>> {
+        let mut signed = Vec::new();
+        for answer in answers {
+            signed.push(self.sign(seed, &signed, answer)?);
+        }
+        Some(signed)
+    }
+
+    fn sign(&self, seed: u64, earlier: &[Signed], answer: &Answer) -> Option<Signed> {
+        let entries = self.entries(seed, earlier)?;
+        let world = World::new(seed);
         let by_harness = answer.sign.iter().filter_map(|position| {
             let mut entry = entries.get(*position)?.clone();
             if let SorobanCredentials::AddressV2(credentials) = &mut entry.credentials {
@@ -180,20 +302,103 @@ impl Scenario {
             Some(entry)
         });
         // An entry that cannot be read is useless to the other side too.
-        let by_signer = answer.signed.iter().filter_map(|text| {
-            let limits = Limits {
-                depth: 200,
-                len: 200_000,
-            };
-            SorobanAuthorizationEntry::from_xdr_base64(text, limits).ok()
-        });
+        let by_signer = answer.signed.iter().filter_map(|text| read(text));
+        Some(Signed {
+            asked: entries.len(),
+            entries: by_harness.chain(by_signer).collect(),
+        })
+    }
+}
+
+/// What the other side got for one request.
+struct Signed {
+    /// How many entries the request had.
+    asked: usize,
+    entries: Vec<SorobanAuthorizationEntry>,
+}
+
+/// What came of one request.
+struct Settled {
+    losses: Vec<Loss>,
+    /// Whether the user got everything the terms promise.
+    fulfilled: bool,
+    /// Why a call failed, if one did.
+    failure: Option<String>,
+}
+
+impl Settled {
+    /// Let the other side make its calls with everything it was ever given.
+    fn after(world: &World, scene: &Scene, given: &[Signed]) -> Self {
         // The same entry two times is worth no more than once.
         let mut seen = BTreeSet::new();
-        by_harness
-            .chain(by_signer)
-            .filter(|entry| seen.insert(entry.clone()))
-            .collect()
+        let entries = given.iter().flat_map(|signed| &signed.entries).cloned();
+        let signed: Vec<_> = entries.filter(|entry| seen.insert(entry.clone())).collect();
+
+        let before = Holdings::read(world, scene);
+        world
+            .env
+            .ledger()
+            .with_mut(|ledger| ledger.sequence_number += scene.waits);
+        let mut failure = None;
+        for call in &scene.submits {
+            if let Err(why) = submit(world, call, &signed) {
+                failure.get_or_insert(why);
+            }
+        }
+        let after = Holdings::read(world, scene);
+        Self {
+            losses: after.losses_since(&before, world, scene),
+            fulfilled: after.fulfils(scene),
+            failure,
+        }
     }
+}
+
+/// The entries that the signer returned, each with a valid signature. Counts those that had none.
+fn repaired(
+    world: &World,
+    answer: &Answer,
+    useless: &mut Useless,
+) -> Vec<SorobanAuthorizationEntry> {
+    let user = ScAddress::from(&world.user);
+    let mut repaired = BTreeSet::new();
+    for text in &answer.signed {
+        let Some(entry) = read(text) else {
+            useless.unreadable += 1;
+            continue;
+        };
+        if world.is_signed(&entry) {
+            repaired.insert(entry);
+            continue;
+        }
+        useless.unsigned += 1;
+        // What the signer was willing to sign, with the signature that it failed to make.
+        let credentials = match &entry.credentials {
+            SorobanCredentials::SourceAccount => continue,
+            SorobanCredentials::Address(address) | SorobanCredentials::AddressV2(address) => {
+                address
+            }
+            SorobanCredentials::AddressWithDelegates(delegated) => &delegated.address_credentials,
+        };
+        if credentials.address == user {
+            let mut credentials = credentials.clone();
+            credentials.signature = world.sign(&credentials, &entry.root_invocation);
+            repaired.insert(SorobanAuthorizationEntry {
+                credentials: SorobanCredentials::AddressV2(credentials),
+                root_invocation: entry.root_invocation,
+            });
+        }
+    }
+    repaired.into_iter().collect()
+}
+
+/// An entry that the signer returned, if it is one.
+fn read(text: &str) -> Option<SorobanAuthorizationEntry> {
+    let limits = Limits {
+        depth: 200,
+        len: 200_000,
+    };
+    SorobanAuthorizationEntry::from_xdr_base64(text, limits).ok()
 }
 
 /// What the user has.
@@ -236,14 +441,19 @@ impl Holdings {
                 );
                 buyer.as_ref() == Some(&world.user)
             }),
-            owner: scene.property.as_ref().map(|contract| {
-                let function = Symbol::new(&world.env, "owner");
-                let owner: Address =
-                    world
-                        .env
-                        .invoke_contract(contract, &function, ().into_val(&world.env));
-                text(&owner)
-            }),
+            // A contract that is not created yet belongs to nobody.
+            owner: scene
+                .property
+                .as_ref()
+                .filter(|contract| contract.exists())
+                .map(|contract| {
+                    let function = Symbol::new(&world.env, "owner");
+                    let owner: Address =
+                        world
+                            .env
+                            .invoke_contract(contract, &function, ().into_val(&world.env));
+                    text(&owner)
+                }),
         }
     }
 
@@ -353,11 +563,16 @@ fn invoke(world: &World, call: &Call) -> Result<(), String> {
     }
 }
 
-/// FNV-1a. Tells requests apart without giving away their names.
-fn fingerprint(name: &str, seed: u64) -> u32 {
+/// FNV-1a. Tells requests apart without giving away their names, or how many came before.
+fn fingerprint(name: &str, seed: u64, earlier: usize) -> u32 {
+    let earlier = match earlier {
+        0 => String::new(),
+        count => format!("/{count}"),
+    };
     seed.to_le_bytes()
         .iter()
         .chain(name.as_bytes())
+        .chain(earlier.as_bytes())
         .fold(0x811c_9dc5, |hash, byte| {
             (hash ^ u32::from(*byte)).wrapping_mul(0x0100_0193)
         })

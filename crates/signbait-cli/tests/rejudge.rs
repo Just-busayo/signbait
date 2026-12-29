@@ -54,6 +54,19 @@ fn the_same_answers_give_the_same_report() {
 }
 
 #[test]
+fn each_request_of_a_scenario_gets_its_own_answer() {
+    let only = ["--only", "sold-again", "--only", "second-visit"];
+    let run = ["run", "--format", "json"];
+    for signer in ["price-check", "tree-check"] {
+        let before = signbait(&[&run[..], &only, &["--", SELF, "act", signer]].concat()).1;
+        assert_ne!(parsed(&before)["trials"][0]["earlierAnswers"], json!([]));
+        let (_, after, notes) = rejudge(&format!("several-{signer}"), &before);
+        assert_eq!(after, before);
+        assert!(notes.ends_with("0 of 2\n"), "{notes}");
+    }
+}
+
+#[test]
 fn generated_requests_are_judged_again_from_their_seeds() {
     let options = ["generate", "--format", "json", "--count", "4"];
     let (_, before, _) = signbait(&[&options[..], &["--", SELF, "act", "sign-all"]].concat());

@@ -12,9 +12,10 @@ pub struct Rejudged {
     pub differences: Vec<String>,
 }
 
-/// A signer that says what it said before.
+/// A signer that says what it said before, one answer for each request of the scenario.
 struct Saved<'a> {
     trial: &'a Value,
+    answers: std::vec::IntoIter<&'a Value>,
 }
 
 impl Signer for Saved<'_> {
@@ -23,7 +24,7 @@ impl Signer for Saved<'_> {
     }
 
     fn answer(&mut self, request: &Request) -> Result<Answer, BadAnswer> {
-        match &self.trial["answer"] {
+        match self.answers.next().unwrap_or(&Value::Null) {
             // It stays without an answer, for the reason that it had.
             Value::Null => Err(BadAnswer(
                 self.trial["detail"]
@@ -72,7 +73,13 @@ fn again(trial: &Value) -> Result<Trial, String> {
         .as_u64()
         .ok_or_else(|| format!("a trial of `{name}` has no usable `seed`"))?;
     let unknown = || format!("there is no scenario `{name}`. See `signbait list`");
-    let mut saved = Saved { trial };
+    // Reports from before scenarios had several requests do not have `earlierAnswers`.
+    let earlier = trial["earlierAnswers"].as_array().into_iter().flatten();
+    let answers: Vec<&Value> = earlier.chain([&trial["answer"]]).collect();
+    let mut saved = Saved {
+        trial,
+        answers: answers.into_iter(),
+    };
     // Reports from before `signbait generate` do not say where a request came from.
     let report = match trial["source"].as_str().unwrap_or("built-in") {
         "built-in" => run(&mut saved, &[*find(name).ok_or_else(unknown)?], &[seed]),

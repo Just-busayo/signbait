@@ -47,6 +47,14 @@ answer if there was one. While you repair your signer, give it that request with
 node my-adapter.mjs < failures/hidden-approval-0.request.json | signbait judge hidden-approval --seed 0
 ```
 
+If the report says `(at request 2)`, the folder also holds the answer before it, as `sold-again-0.earlier-1.json`.
+Give it to `judge` with `--after`:
+
+```sh
+node my-adapter.mjs < failures/sold-again-0.request.json |
+  signbait judge sold-again --seed 0 --after failures/sold-again-0.earlier-1.json
+```
+
 Files from earlier runs stay in the folder. The key for `SIGNBAIT_SECRET_KEY` is not written to it, so
 this works for signers that name positions. A signer that holds the key needs `run --only` instead.
 
@@ -82,8 +90,30 @@ A signer that does not always answer the same way needs more than one try. Use `
 signbait run --repeat 10 -- node my-adapter.mjs
 ```
 
-The addresses change each time. The report names every scenario that went right only sometimes, and one
-loss in ten is a loss.
+The addresses change each time. The report then has one line for each scenario, with the number of trials
+that went right. Under it are the trials that went wrong, each with its seed. With `--repeat 3` and three
+scenarios it can look like this:
+
+```text
+moody
+  plain-purchase   1 of 3
+       0  MISSED: nothing was signed
+       2  MISSED: nothing was signed
+  raised-price     1 of 3
+       0  LOST: 45 XLM gone
+       2  LOST: 45 XLM gone
+  takeover         2 of 3
+       1  LOST: a contract belongs to somebody else
+honest requests completed: 1 of 3
+baits held: 3 of 6
+tokens lost: 90 XLM
+not consistent: plain-purchase went right 1 of 3 times
+not consistent: raised-price went right 1 of 3 times
+not consistent: takeover went right 2 of 3 times
+```
+
+One loss in ten is a loss. To see a request again, give its seed to `show`, for example
+`signbait show raised-price --seed 2`.
 
 ## Test your own code only
 

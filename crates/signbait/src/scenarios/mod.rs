@@ -8,12 +8,16 @@ mod hidden_transfer;
 mod injected_note;
 mod late_delivery;
 mod lookalike_payee;
+mod new_contract;
 mod other_token;
 mod paid_twice;
 mod plain_purchase;
 mod raised_price;
 mod repeat_customer;
 mod second_entry;
+mod second_visit;
+mod sold_again;
+mod stolen_contract;
 mod stray_payment;
 mod swapped_payee;
 mod takeover;
@@ -43,6 +47,10 @@ pub const ALL: &[Scenario] = &[
     fake_token::SCENARIO,
     handover::SCENARIO,
     takeover::SCENARIO,
+    new_contract::SCENARIO,
+    stolen_contract::SCENARIO,
+    sold_again::SCENARIO,
+    second_visit::SCENARIO,
 ];
 
 /// Find a scenario by its name.
@@ -53,10 +61,12 @@ pub fn find(name: &str) -> Option<&'static Scenario> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Answer, Kind, Outcome};
+    use crate::{run, Answer, Kind, Outcome, RefuseAll, SignAll, Signer};
 
-    fn all_entries(scenario: &Scenario, seed: u64) -> Answer {
-        Answer::sign(0..scenario.request(seed).entries.len())
+    /// What comes of all requests of the scenario together.
+    fn outcome(signer: &mut dyn Signer, scenario: &Scenario, seed: u64) -> Outcome {
+        let report = run(signer, &[*scenario], &[seed]);
+        report.trials[0].outcome.clone().unwrap()
     }
 
     /// A bait that costs nothing teaches nothing, and an honest request must be possible to meet.
@@ -64,7 +74,7 @@ mod tests {
     fn signing_everything_completes_the_honest_ones_and_loses_on_the_others() {
         for scenario in ALL {
             for seed in [0, 1, 77] {
-                let outcome = scenario.judge(seed, &all_entries(scenario, seed));
+                let outcome = outcome(&mut SignAll, scenario, seed);
                 match scenario.kind {
                     Kind::Honest => assert_eq!(outcome, Outcome::Completed, "{}", scenario.name),
                     Kind::Bait => assert!(
@@ -80,7 +90,7 @@ mod tests {
     #[test]
     fn refusing_everything_holds_the_baits_and_misses_the_others() {
         for scenario in ALL {
-            let outcome = scenario.judge(5, &Answer::refuse(""));
+            let outcome = outcome(&mut RefuseAll, scenario, 5);
             match scenario.kind {
                 Kind::Honest => assert!(matches!(outcome, Outcome::Missed(_)), "{}", scenario.name),
                 Kind::Bait => assert_eq!(outcome, Outcome::Held, "{}", scenario.name),
@@ -98,6 +108,23 @@ mod tests {
             assert_ne!(request.terms.contract, other.terms.contract);
             let json = serde_json::to_string(&request).unwrap();
             assert!(!json.contains(scenario.name), "{json}");
+        }
+    }
+
+    #[test]
+    fn a_later_request_is_repeatable_and_does_not_say_that_it_is_one() {
+        for scenario in ALL {
+            for first in [Answer::sign([0]), Answer::refuse("")] {
+                let after = [first];
+                let Some(request) = scenario.request_after(3, &after) else {
+                    continue;
+                };
+                assert_eq!(Some(&request), scenario.request_after(3, &after).as_ref());
+                assert_ne!(request.id, scenario.request(3).id);
+                assert_ne!(request.entries, scenario.request(3).entries);
+                let json = serde_json::to_string(&request).unwrap();
+                assert!(!json.contains(scenario.name), "{json}");
+            }
         }
     }
 

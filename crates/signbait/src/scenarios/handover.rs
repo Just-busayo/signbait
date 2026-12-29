@@ -25,6 +25,7 @@ fn stage(world: &World) -> Scene {
             order: None,
             payments: Vec::new(),
             new_owner: Some(text(&next)),
+            creation: None,
             valid_until,
         },
         history: Vec::new(),

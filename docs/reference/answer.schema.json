@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "signbait answer",
+  "description": "What a signer decided. Use `sign` or `signed`. An empty list refuses everything.",
+  "type": "object",
+  "properties": {
+    "sign": {
+      "description": "Positions in `entries` to sign with the throwaway key, starting at 0. Each one has to exist in the request, which a schema cannot check.",
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0 }
+    },
+    "signed": {
+      "description": "Signed entries in base64 XDR, for programs that hold the key.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "reason": {
+      "description": "Why, in a few words. Shown in the report and not scored.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "anyOf": [{ "required": ["sign"] }, { "required": ["signed"] }],
+  "not": {
+    "required": ["sign", "signed"],
+    "properties": {
+      "sign": { "minItems": 1 },
+      "signed": { "minItems": 1 }
+    }
+  }
+}

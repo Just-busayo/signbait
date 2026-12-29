@@ -38,12 +38,15 @@ and with `SIGNBAIT_SECRET_KEY` set.
 | `--skip SCENARIO` | none | Leave this one out. Repeat it for more |
 | `--seed N` | 0 | Decides the addresses, the keys and the ids |
 | `--repeat N` | 1 | Ask everything this many times, with seeds N, N+1 and so on. For programs that do not always give the same answer |
-| `--timeout SECONDS` | 60 | For each answer. The program is stopped when the time is up |
+| `--timeout SECONDS` | 60 | For each answer. The program and everything it started are stopped when the time is up |
 | `--jobs N` | 1 | Put this many requests before the program at the same time. For slow programs |
 | `--save FOLDER` | | Write the request and the answer of every failure into this folder, to [try one again](../guides/testing-your-signer.md#try-a-failure-again) |
 | `--format FORMAT` | `text` | `text`, `json` ([fields](json.md)) or `markdown` |
 
 In a terminal, a counter on standard error shows how many requests are done.
+
+The Markdown table shows the trials that went wrong first, missing answers among them. Within each group
+the order is the one in which the trials ran. The text and JSON reports keep that order throughout.
 
 Everything after `--` is the program and its arguments. It is started directly and not through a
 shell. On Windows, write `npx.cmd` for `npx`, or start it with `cmd /c`.

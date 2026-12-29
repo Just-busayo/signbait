@@ -68,7 +68,8 @@ pub struct Scene {
     pub waits: u32,
     /// What the user should end up with.
     pub goods: Option<Goods>,
-    /// A contract with a function `owner() -> Address` that belongs to the user.
+    /// A contract with a function `owner() -> Address` that belongs to the user. It may be one that is
+    /// not created yet.
     pub property: Option<Address>,
     /// Not needed any more. Every allowance over the user's native tokens is counted, whoever has it.
     /// The field stays so that scenes written for 0.1.0 still build.
@@ -111,6 +112,7 @@ impl Scene {
                     payee: text(payee),
                 }],
                 new_owner: None,
+                creation: None,
                 valid_until,
             },
             history: std::vec::Vec::new(),

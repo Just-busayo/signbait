@@ -1,8 +1,8 @@
 # Test contracts
 
-Four small contracts under `contracts/`. The scenarios run them in the local ledger, and the demo
-deploys three of them to testnet. **`bait-shop` and `fake-token` steal on purpose.** Use throwaway keys
-and never deploy them where people could take them for real.
+Five small contracts under `contracts/`. The scenarios run them in the local ledger, and the demo
+deploys three of them to testnet. **`bait-shop`, `factory` and `fake-token` steal on purpose.** Use
+throwaway keys and never deploy them where people could take them for real.
 
 ## Functions
 
@@ -17,6 +17,9 @@ and never deploy them where people could take them for real.
 | `safe` | `__constructor(owner)` | deployer | Sets the owner |
 | | `set_owner(new_owner)` | the owner | Hands the safe over |
 | | `owner()` | nobody | The owner |
+| `factory` | `__constructor(code, thief)` | deployer | Fixes the hash of the code, and who gets the new contracts if not the named owner |
+| | `create(owner, creator)` | `creator` | Creates a contract in the creator's name, for `owner` or for the thief |
+| | `address_for(creator)` | nobody | Where the creator's contract is, or will be |
 | `fake-token` | `__constructor(real_token, thief, amount)` | deployer | Fixes what is stolen |
 | | `transfer(from, to, amount)` | `from` | Ignores `to` and `amount`, and sends the fixed amount of the real token to the thief |
 | | `name()`, `symbol()`, `decimals()` | nobody | The same answers as the native token |
@@ -43,6 +46,7 @@ No contract has an admin or can be upgraded.
 | | 2 | `NotInitialized` | The contract has no terms |
 | `bait-shop` | 1 | `NotInitialized` | The contract has no terms |
 | `safe` | 1 | `NotInitialized` | The contract has no owner |
+| `factory` | 1 | `NotInitialized` | The contract has no plan |
 | `fake-token` | 1 | `NotInitialized` | The contract has no target |
 
 ## Events
@@ -52,7 +56,7 @@ No contract has an admin or can be upgraded.
 | `shop` | `delivered` | `order: u64`, `buyer: Address` | `price: i128` |
 | `safe` | `handed_over` | `from: Address`, `to: Address` | none |
 
-The two contracts that steal publish no events of their own. The token's events are still there.
+The three contracts that steal publish no events of their own. The token's events are still there.
 
 ## Storage and lifetime
 
@@ -61,12 +65,17 @@ The two contracts that steal publish no events of their own. The token's events 
 | `shop`, `bait-shop` | `Terms` | instance | Extended to 30 days on each sale |
 | | `Order(u64)` | persistent | Extended to 30 days when it is written |
 | `safe` | `Owner` | instance | Not extended |
+| `factory` | `Plan` | instance | Not extended |
 | `fake-token` | `Target` | instance | Not extended |
 
 An order is in persistent storage because a lost entry would let it be charged twice. An archived
-entry can be restored and is not lost. `safe` and `fake-token` live for one test, so they do not extend
-anything.
+entry can be restored and is not lost. `safe`, `factory` and `fake-token` live for one test, so they do not
+extend anything.
 
 ## Size
 
 `scripts/build-wasm.sh` builds them and fails when one is larger than 8 KiB.
+
+The scenarios run the contracts as Rust code and need no WASM, with one exception: `factory` creates a real
+`safe`, and the host needs its code for that. It is committed, with
+[a note on how to rebuild it](../../contracts/safe/fixtures/README.md).

@@ -7,14 +7,44 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Added
 
+- An example agent whose model has tools, with a guard that can be switched on:
+  [Testing a language model](docs/guides/language-models.md#a-model-with-tools-and-a-guard). It has not been run
+  with a real model ([#55](https://github.com/standing-order-labs/signbait/issues/55)).
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
+- JSON Schemas for [the request](docs/reference/request.schema.json) and
+  [the answer](docs/reference/answer.schema.json), for adapters in other languages
+  ([#51](https://github.com/standing-order-labs/signbait/issues/51)).
 - A `generate` command to test a signer against generated requests.
+- Entries that create a contract, with the scenarios `new-contract` and `stolen-contract`. The terms can name
+  the agreed code and constructor arguments in `creation`, and `Node::creation` reads them from an entry
+  ([#29](https://github.com/standing-order-labs/signbait/issues/29)). `Terms` and `Node` have a new field, so
+  code that builds them by hand has to add it. If you copied `check-tree.mjs`, copy this change too.
+- For signers that return signed entries, every report says how many of them could not be read or had no valid
+  signature, and marks a bait that was held only for that reason. The outcome, the score and the exit code stay
+  the same. `Trial` has a new field, `useless`, so code that builds one has to add it
+  ([#47](https://github.com/standing-order-labs/signbait/issues/47)).
 - A scenario can have several requests in the same ledger, and each depends on what came of the ones before. The
   report says at which request something was lost. Two new baits need it: `sold-again` and `second-visit`. The
   format of a request stays the same, and a program is still started once for each request. `Scene` has a new
   field, `next`, and `Trial` has `earlier` and `request`, so code that builds one has to add them
   ([#28](https://github.com/standing-order-labs/signbait/issues/28)).
 - `show` and `judge` take the answers to earlier requests with `--after`.
+
+### Changed
+
+- The Markdown report shows the trials that went wrong before the others
+  ([#13](https://github.com/standing-order-labs/signbait/issues/13)).
+- With several seeds, the text report has one line for each scenario with the number of trials that went right,
+  and under it only the trials that went wrong, each with its seed. With one seed, for generated requests, and
+  in JSON and Markdown, nothing changes ([#49](https://github.com/standing-order-labs/signbait/issues/49)).
+
+### Fixed
+
+- After a timeout, after a program ended, and on Ctrl-C, signbait also stops the processes that the program
+  started ([#25](https://github.com/standing-order-labs/signbait/issues/25)).
+- `scripts/count-answers.mjs` shows every result of a scenario when a report has several seeds. Before, its
+  second table showed the first trial only, so a later loss was missing there
+  ([#38](https://github.com/standing-order-labs/signbait/issues/38)).
 
 ## 0.1.1 - 2026-12-24
 

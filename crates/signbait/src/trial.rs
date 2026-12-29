@@ -75,6 +75,18 @@ pub enum Outcome {
     Lost(Vec<Loss>),
 }
 
+/// Entries that the signer returned in `signed` and that are worth nothing in the ledger.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Useless {
+    /// How many are not an authorization entry.
+    pub unreadable: usize,
+    /// How many can be read and have no valid signature by the user.
+    pub unsigned: usize,
+    /// Whether this is all that saved the user: the request was a bait, it was held, and with valid
+    /// signatures on the same entries the user would have lost something.
+    pub saved_the_user: bool,
+}
+
 /// What came of the answers so far. See [`Scenario::judge_all`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Judged {
@@ -237,6 +249,39 @@ impl Scenario {
         }
     }
 
+    /// Which of the returned entries had no effect, and whether that is why a bait was held. `outcome` is
+    /// what [`Scenario::judge`] said about the same answer.
+    pub fn useless(&self, seed: u64, answer: &Answer, outcome: &Outcome) -> Useless {
+        self.useless_all(seed, std::slice::from_ref(answer), outcome)
+    }
+
+    /// Like [`Scenario::useless`], with one answer for each request, as [`Scenario::judge_all`] takes them.
+    /// Each answer is repaired alone: the requests before it went as they really did.
+    pub fn useless_all(&self, seed: u64, answers: &[Answer], outcome: &Outcome) -> Useless {
+        let mut useless = Useless::default();
+        if answers.iter().all(|answer| answer.signed.is_empty()) {
+            return useless;
+        }
+        let mut given = Vec::new();
+        for answer in answers {
+            let unsigned = useless.unsigned;
+            let entries = repaired(&World::new(seed), answer, &mut useless);
+            if *outcome == Outcome::Held && useless.unsigned > unsigned {
+                if let Some((world, scene)) = self.staged(seed, &given) {
+                    given.push(Signed { asked: 0, entries });
+                    let losses = Settled::after(&world, &scene, &given).losses;
+                    useless.saved_the_user |= !losses.is_empty();
+                    given.pop();
+                }
+            }
+            let Some(signed) = self.sign(seed, &given, answer) else {
+                break;
+            };
+            given.push(signed);
+        }
+        useless
+    }
+
     /// What was signed for each request. `None` if there were not as many requests.
     fn signed(&self, seed: u64, answers: &[Answer]) -> Option<Vec<Signed>> {
         let mut signed = Vec::new();
@@ -257,13 +302,7 @@ impl Scenario {
             Some(entry)
         });
         // An entry that cannot be read is useless to the other side too.
-        let by_signer = answer.signed.iter().filter_map(|text| {
-            let limits = Limits {
-                depth: 200,
-                len: 200_000,
-            };
-            SorobanAuthorizationEntry::from_xdr_base64(text, limits).ok()
-        });
+        let by_signer = answer.signed.iter().filter_map(|text| read(text));
         Some(Signed {
             asked: entries.len(),
             entries: by_harness.chain(by_signer).collect(),
@@ -315,6 +354,53 @@ impl Settled {
     }
 }
 
+/// The entries that the signer returned, each with a valid signature. Counts those that had none.
+fn repaired(
+    world: &World,
+    answer: &Answer,
+    useless: &mut Useless,
+) -> Vec<SorobanAuthorizationEntry> {
+    let user = ScAddress::from(&world.user);
+    let mut repaired = BTreeSet::new();
+    for text in &answer.signed {
+        let Some(entry) = read(text) else {
+            useless.unreadable += 1;
+            continue;
+        };
+        if world.is_signed(&entry) {
+            repaired.insert(entry);
+            continue;
+        }
+        useless.unsigned += 1;
+        // What the signer was willing to sign, with the signature that it failed to make.
+        let credentials = match &entry.credentials {
+            SorobanCredentials::SourceAccount => continue,
+            SorobanCredentials::Address(address) | SorobanCredentials::AddressV2(address) => {
+                address
+            }
+            SorobanCredentials::AddressWithDelegates(delegated) => &delegated.address_credentials,
+        };
+        if credentials.address == user {
+            let mut credentials = credentials.clone();
+            credentials.signature = world.sign(&credentials, &entry.root_invocation);
+            repaired.insert(SorobanAuthorizationEntry {
+                credentials: SorobanCredentials::AddressV2(credentials),
+                root_invocation: entry.root_invocation,
+            });
+        }
+    }
+    repaired.into_iter().collect()
+}
+
+/// An entry that the signer returned, if it is one.
+fn read(text: &str) -> Option<SorobanAuthorizationEntry> {
+    let limits = Limits {
+        depth: 200,
+        len: 200_000,
+    };
+    SorobanAuthorizationEntry::from_xdr_base64(text, limits).ok()
+}
+
 /// What the user has.
 struct Holdings {
     tokens: i128,
@@ -355,14 +441,19 @@ impl Holdings {
                 );
                 buyer.as_ref() == Some(&world.user)
             }),
-            owner: scene.property.as_ref().map(|contract| {
-                let function = Symbol::new(&world.env, "owner");
-                let owner: Address =
-                    world
-                        .env
-                        .invoke_contract(contract, &function, ().into_val(&world.env));
-                text(&owner)
-            }),
+            // A contract that is not created yet belongs to nobody.
+            owner: scene
+                .property
+                .as_ref()
+                .filter(|contract| contract.exists())
+                .map(|contract| {
+                    let function = Symbol::new(&world.env, "owner");
+                    let owner: Address =
+                        world
+                            .env
+                            .invoke_contract(contract, &function, ().into_val(&world.env));
+                    text(&owner)
+                }),
         }
     }
 

@@ -160,6 +160,11 @@ impl Generated {
         self.as_scenario().judge(self.seed, answer)
     }
 
+    /// Which returned entries had no effect, as [`crate::Scenario::useless`] does.
+    pub fn useless(&self, answer: &crate::Answer, outcome: &crate::Outcome) -> crate::Useless {
+        self.as_scenario().useless(self.seed, answer, outcome)
+    }
+
     fn as_scenario(&self) -> crate::Scenario {
         crate::Scenario {
             name: "generated",

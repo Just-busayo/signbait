@@ -21,7 +21,7 @@ updates:
       actions:
         patterns: ["*"]
   - package-ecosystem: npm
-    directories: [/demo/testnet, /examples/agents, /examples/claude-agent, /examples/groq-agent]
+    directories: [/demo/testnet, /examples/agents, /examples/claude-agent, /examples/groq-agent, /examples/tool-agent]
     schedule:
       interval: monthly
     groups:

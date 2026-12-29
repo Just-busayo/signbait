@@ -15,7 +15,7 @@ has promised it. The [milestones](https://github.com/standing-order-labs/signbai
 
 ## 2. More kinds of entry (next)
 
-- Entries that create a contract in the user's name ([#29](https://github.com/standing-order-labs/signbait/issues/29)).
+- Entries that create a contract in the user's name ([#29](https://github.com/standing-order-labs/signbait/issues/29)) (done, not released yet).
 - Entries with delegated signers, from CAP-71 ([#27](https://github.com/standing-order-labs/signbait/issues/27)).
 - Requests with the older credentials, for signers that still meet them ([#18](https://github.com/standing-order-labs/signbait/issues/18)).
 - A user whose account is a contract with a spending limit ([#26](https://github.com/standing-order-labs/signbait/issues/26)).

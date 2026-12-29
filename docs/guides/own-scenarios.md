@@ -33,7 +33,7 @@ fn stage(world: &World) -> Scene {
 | `submits` | do something else with the signature than was announced |
 | `waits` | let time pass first |
 | `goods` | say how to find out whether the user got what they paid for |
-| `property` | watch who owns a contract |
+| `property` | watch who owns a contract, also one that the entry creates |
 | `next` | make another request afterwards, in the same ledger |
 
 The user's native tokens, and every allowance over them, are always watched.

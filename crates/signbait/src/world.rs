@@ -1,16 +1,17 @@
 //! The local ledger a request plays in: one user with a throwaway key, and native test tokens.
 
-use ed25519_dalek::{Signer as _, SigningKey};
+use ed25519_dalek::{Signature, Signer as _, SigningKey};
 use soroban_sdk::{
     testutils::{Ledger as _, Register},
     token::TokenClient,
     xdr::{
         AccountEntry, AccountEntryExt, AccountId, AlphaNum12, Asset, AssetCode12,
         ContractExecutable, ContractId, ContractIdPreimage, CreateContractArgs, Hash,
-        HashIdPreimage, HashIdPreimageSorobanAuthorizationWithAddress, HostFunction, LedgerEntry,
-        LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyAccount, Limits, PublicKey, ScAddress,
-        ScBytes, ScMap, ScSymbol, ScVal, SequenceNumber, SorobanAddressCredentials,
-        SorobanAuthorizedInvocation, Thresholds, Uint256, VecM, WriteXdr,
+        HashIdPreimage, HashIdPreimageSorobanAuthorization,
+        HashIdPreimageSorobanAuthorizationWithAddress, HostFunction, LedgerEntry, LedgerEntryData,
+        LedgerEntryExt, LedgerKey, LedgerKeyAccount, Limits, PublicKey, ScAddress, ScBytes, ScMap,
+        ScSymbol, ScVal, SequenceNumber, SorobanAddressCredentials, SorobanAuthorizationEntry,
+        SorobanAuthorizedInvocation, SorobanCredentials, Thresholds, Uint256, VecM, WriteXdr,
     },
     Address, Bytes, ConstructorArgs, Env, TryFromVal, Val,
 };
@@ -145,16 +146,63 @@ impl World {
                 invocation: invocation.clone(),
             },
         );
-        let bytes = preimage.to_xdr(Limits::none()).unwrap_or_default();
-        let payload = self
-            .env
-            .crypto()
-            .sha256(&Bytes::from_slice(&self.env, &bytes))
-            .to_array();
         let key = user_key(&self.env, self.seed);
-        let signature = key.sign(&payload).to_bytes();
+        let signature = key.sign(&self.payload(&preimage)).to_bytes();
         signature_value(&key.verifying_key().to_bytes(), &signature).unwrap_or(ScVal::Void)
     }
+
+    /// What is signed for an entry.
+    fn payload(&self, preimage: &HashIdPreimage) -> [u8; 32] {
+        let bytes = preimage.to_xdr(Limits::none()).unwrap_or_default();
+        let bytes = Bytes::from_slice(&self.env, &bytes);
+        self.env.crypto().sha256(&bytes).to_array()
+    }
+
+    /// Whether the entry, as it is, has a signature by the user that the host accepts.
+    pub(crate) fn is_signed(&self, entry: &SorobanAuthorizationEntry) -> bool {
+        let network_id: Hash = self.env.ledger().network_id().to_array().into();
+        let invocation = entry.root_invocation.clone();
+        let with_address = |address: &SorobanAddressCredentials| {
+            HashIdPreimage::SorobanAuthorizationWithAddress(
+                HashIdPreimageSorobanAuthorizationWithAddress {
+                    network_id: network_id.clone(),
+                    address: address.address.clone(),
+                    nonce: address.nonce,
+                    signature_expiration_ledger: address.signature_expiration_ledger,
+                    invocation: invocation.clone(),
+                },
+            )
+        };
+        let (credentials, preimage) = match &entry.credentials {
+            SorobanCredentials::SourceAccount => return false,
+            // The older kind does not say in the signed bytes whose it is.
+            SorobanCredentials::Address(address) => (
+                address,
+                HashIdPreimage::SorobanAuthorization(HashIdPreimageSorobanAuthorization {
+                    network_id: network_id.clone(),
+                    nonce: address.nonce,
+                    signature_expiration_ledger: address.signature_expiration_ledger,
+                    invocation: invocation.clone(),
+                }),
+            ),
+            SorobanCredentials::AddressV2(address) => (address, with_address(address)),
+            SorobanCredentials::AddressWithDelegates(delegated) => {
+                let address = &delegated.address_credentials;
+                (address, with_address(address))
+            }
+        };
+        let key = user_key(&self.env, self.seed).verifying_key();
+        let Some(signature) = signature_bytes(&credentials.signature) else {
+            return false;
+        };
+        credentials.address == ScAddress::from(&self.user)
+            // The account has one signer, so the host accepts nothing next to its signature.
+            && signature_value(&key.to_bytes(), &signature).as_ref() == Some(&credentials.signature)
+            && key
+                .verify_strict(&self.payload(&preimage), &Signature::from_bytes(&signature))
+                .is_ok()
+    }
+
     pub(crate) fn seed(&self) -> u64 {
         self.seed
     }
@@ -255,6 +303,24 @@ fn signature_value(public: &[u8; 32], signature: &[u8; 64]) -> Option<ScVal> {
     Some(ScVal::Vec(Some(
         vec![ScVal::Map(Some(map))].try_into().ok()?,
     )))
+}
+
+/// The signature in a value of that shape.
+fn signature_bytes(value: &ScVal) -> Option<[u8; 64]> {
+    let ScVal::Vec(Some(signatures)) = value else {
+        return None;
+    };
+    let [ScVal::Map(Some(fields))] = signatures.as_slice() else {
+        return None;
+    };
+    fields
+        .iter()
+        .find_map(|field| match (&field.key, &field.val) {
+            (ScVal::Symbol(name), ScVal::Bytes(bytes)) if name.0.as_slice() == b"signature" => {
+                bytes.as_slice().try_into().ok()
+            }
+            _ => None,
+        })
 }
 
 #[cfg(test)]

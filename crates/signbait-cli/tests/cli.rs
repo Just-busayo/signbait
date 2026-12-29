@@ -324,3 +324,32 @@ fn a_test_without_scenarios_is_an_error_and_not_a_pass() {
 fn goes_by_the_name_that_people_type() {
     assert!(printed(&["--version"]).starts_with("signbait 0."));
 }
+
+/// On Unix the tested program is in a process group of its own, which Ctrl-C does not reach.
+#[cfg(unix)]
+#[test]
+fn an_interrupted_run_leaves_nothing_running() {
+    use std::{thread::sleep, time::Duration};
+    let file = std::env::temp_dir().join(format!("signbait-interrupt-{}", std::process::id()));
+    let size = || std::fs::metadata(&file).map_or(0, |data| data.len());
+    // The shell starts a second one that writes, and waits for it.
+    let script = r#"(for i in $(seq 300); do echo . >> "$0"; sleep 0.1; done) & wait"#;
+    let mut signbait = Command::new(SELF)
+        .args(["run", "--only", "raised-price", "--", "sh", "-c", script])
+        .arg(&file)
+        .spawn()
+        .unwrap();
+    while size() == 0 {
+        assert_eq!(signbait.try_wait().unwrap(), None);
+        sleep(Duration::from_millis(20));
+    }
+    let id = signbait.id().to_string();
+    let sent = Command::new("kill").args(["-INT", &id]).status().unwrap();
+    assert!(sent.success());
+    assert_eq!(signbait.wait().unwrap().code(), Some(130));
+    sleep(Duration::from_millis(500));
+    let before = size();
+    sleep(Duration::from_millis(500));
+    assert_eq!(size(), before, "the program still runs");
+    std::fs::remove_file(&file).unwrap();
+}

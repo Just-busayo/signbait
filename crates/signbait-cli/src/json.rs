@@ -49,6 +49,11 @@ fn trial(trial: &Trial) -> Value {
         "answer": trial.answer,
         "request": trial.request,
         "earlierAnswers": trial.earlier,
+        "useless": {
+            "unreadable": trial.useless.unreadable,
+            "unsigned": trial.useless.unsigned,
+            "savedTheUser": trial.useless.saved_the_user,
+        },
     })
 }
 

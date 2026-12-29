@@ -23,6 +23,7 @@ fn a_price_limit_stops_the_large_thefts_only() {
             "already-bought",
             "lookalike-payee",
             "takeover",
+            "stolen-contract",
             "sold-again",
             "second-visit",
         ]
@@ -48,6 +49,7 @@ fn the_reasons_name_the_rule_that_applied() {
         ("already-bought", "already bought"),
         ("wrong-order", "another order"),
         ("second-entry", "does not start at the agreed call"),
+        ("stolen-contract", "creates a contract that was not agreed"),
         ("sold-again", "already bought"),
         ("second-visit", "not agreed"),
     ] {

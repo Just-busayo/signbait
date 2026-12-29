@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 
 out="${1:-target/contracts}"
 budget=8192 # Bytes. They are small on purpose, so that people can read them.
-contracts=(bait_shop fake_token safe shop)
+contracts=(bait_shop factory fake_token safe shop)
 
 command -v stellar >/dev/null || {
   echo "stellar-cli is missing: https://developers.stellar.org/docs/tools/cli/install-cli" >&2

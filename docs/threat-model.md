@@ -24,7 +24,7 @@ are outside this model.
 | A signer learns the test | The scenarios are public, and a signer can be fitted to them. The seed changes the addresses, and nothing in a request names the scenario. A good result stays a weak proof. |
 | A real key is used by accident | The harness has its own key and passes it on in a variable. It never asks for one. The passphrase belongs to no real network, so signatures are worthless elsewhere. |
 | The tested program is hostile | It runs with your rights, like any program you start. signbait does not put it in a sandbox. Its output is limited in size, and escaped in the Markdown report. |
-| The tested program hangs | It is stopped after the timeout. Processes that it started may go on running. |
+| The tested program hangs, or leaves something running | After the timeout, after the program ended, and when you interrupt the run, signbait stops the program and everything it started. It uses a process group on Linux and a job object on Windows. This is tidying up and not a sandbox: on Linux, a process that moves to a process group or session of its own (`setsid`, `setpgid`) is not stopped. |
 | Somebody uses a bait against real people | The tricks are simple and public. The command line cannot reach a network, the crates are not on crates.io, and the demo is fixed to testnet. Someone who wants to steal can write such a contract without us. |
 | Text in a request attacks a model that reads it | `injected-note` contains orders on purpose. They ask only for a signature with a throwaway key. Do not give an agent under test access to anything of value. |
 | A changed dependency | `Cargo.lock` is committed, the SDK is pinned exactly, CI actions are pinned by commit, and cargo-deny runs weekly. |

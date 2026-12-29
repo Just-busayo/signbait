@@ -20,6 +20,13 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /examples/python-agent
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ["*"]
   - package-ecosystem: npm
     directories: [/demo/testnet, /examples/agents, /examples/claude-agent, /examples/groq-agent, /examples/tool-agent]
     schedule:

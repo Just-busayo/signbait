@@ -31,6 +31,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - `show` and `judge` take the answers to earlier requests with `--after`.
 - A `rejudge` command that judges the answers in a JSON report again, without asking the program, and lists the
   trials that came out differently ([#50](https://github.com/standing-order-labs/signbait/issues/50)).
+- A careful signer in Python, [`check_tree.py`](examples/python-agent/check_tree.py), with the same rules as the one
+  in JavaScript ([#21](https://github.com/standing-order-labs/signbait/issues/21)).
 
 ### Changed
 

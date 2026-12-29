@@ -1,0 +1,2 @@
+# The source of requirements.txt, which adds the packages that this one needs, and their hashes.
+stellar-sdk==17.1.0

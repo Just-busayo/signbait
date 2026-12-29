@@ -8,6 +8,16 @@ prints the answer. Test the code that you ship and not a copy of it.
 Print the positions to sign.
 [`examples/agents/check-tree.mjs`](../../examples/agents/check-tree.mjs) does this in JavaScript. It
 reads the tree of each entry and compares it with the terms, and it passes every scenario.
+[`examples/python-agent/check_tree.py`](../../examples/python-agent/check_tree.py) is the same in Python, from
+version 3.10 on:
+
+```sh
+python -m pip install --require-hashes -r examples/python-agent/requirements.txt
+signbait run -- python examples/python-agent/check_tree.py
+```
+
+Use a virtual environment, and give `run` the `python` in it. Loading the Stellar SDK takes a second or more, and
+the program starts once for each request, so a run takes longer than in JavaScript. `--jobs 4` helps.
 
 ## If your signer holds the key
 

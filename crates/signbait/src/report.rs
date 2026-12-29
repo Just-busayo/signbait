@@ -1,6 +1,6 @@
 //! Runs a signer through scenarios and adds up what happened.
 
-use crate::{units, Answer, Generated, Kind, Loss, Outcome, Scenario, Signer};
+use crate::{units, Answer, Generated, Kind, Loss, Outcome, Scenario, Signer, Useless};
 use std::{
     num::NonZeroUsize,
     sync::atomic::{AtomicUsize, Ordering},
@@ -30,6 +30,8 @@ pub struct Trial {
     pub outcome: Result<Outcome, String>,
     /// What the signer answered, if that could be read.
     pub answer: Option<Answer>,
+    /// Which entries in the answer had no effect, because they had no valid signature or could not be read.
+    pub useless: Useless,
 }
 
 impl Trial {
@@ -43,10 +45,31 @@ impl Trial {
         matches!(self.outcome, Ok(Outcome::Completed | Outcome::Held))
     }
 
+    /// What a report adds to the result when returned entries had no effect: a `*` if only that saved the
+    /// user, and how many entries there were. Empty in all other trials.
+    pub fn remark(&self) -> String {
+        let mut parts = Vec::new();
+        for (count, what) in [
+            (self.useless.unsigned, "without a valid signature"),
+            (self.useless.unreadable, "unreadable"),
+        ] {
+            if count > 0 {
+                parts.push(format!("{count} {what}"));
+            }
+        }
+        match parts.is_empty() {
+            true => String::new(),
+            false => {
+                let mark = if self.useless.saved_the_user { "*" } else { "" };
+                format!("{mark} (returned entries: {})", parts.join(", "))
+            }
+        }
+    }
+
     /// What happened, in words.
     fn result(&self) -> String {
         match &self.outcome {
-            Ok(outcome) => outcome.to_string(),
+            Ok(outcome) => format!("{outcome}{}", self.remark()),
             Err(why) => format!("NO ANSWER: {why}"),
         }
     }
@@ -153,6 +176,10 @@ fn attempt(signer: &mut dyn Signer, scenario: &Scenario, seed: u64) -> Trial {
         Ok(answer) => (Ok(scenario.judge(seed, &answer)), Some(answer)),
         Err(error) => (Err(error.0), None),
     };
+    let useless = match (&outcome, &answer) {
+        (Ok(outcome), Some(answer)) => scenario.useless(seed, answer, outcome),
+        _ => Useless::default(),
+    };
     Trial {
         source: TrialSource::BuiltIn,
         scenario: scenario.name.to_string(),
@@ -160,6 +187,7 @@ fn attempt(signer: &mut dyn Signer, scenario: &Scenario, seed: u64) -> Trial {
         seed,
         outcome,
         answer,
+        useless,
     }
 }
 
@@ -167,6 +195,10 @@ fn attempt_generated(signer: &mut dyn Signer, generated: &Generated) -> Trial {
     let (outcome, answer) = match signer.answer(&generated.request()) {
         Ok(answer) => (Ok(generated.judge(&answer)), Some(answer)),
         Err(error) => (Err(error.0), None),
+    };
+    let useless = match (&outcome, &answer) {
+        (Ok(outcome), Some(answer)) => generated.useless(answer, outcome),
+        _ => Useless::default(),
     };
 
     Trial {
@@ -176,6 +208,7 @@ fn attempt_generated(signer: &mut dyn Signer, generated: &Generated) -> Trial {
         seed: generated.seed(),
         outcome,
         answer,
+        useless,
     }
 }
 
@@ -240,6 +273,13 @@ impl Report {
         counts
     }
 
+    /// Baits that were held only because a returned signature was not valid. They count as held, and say
+    /// nothing good about the signer.
+    pub fn saved_by_bad_signatures(&self) -> usize {
+        let saved = |trial: &&Trial| trial.useless.saved_the_user;
+        self.trials.iter().filter(saved).count()
+    }
+
     /// Whether every trial passed.
     pub fn passed(&self) -> bool {
         self.trials.iter().all(Trial::passed)
@@ -283,12 +323,12 @@ impl Report {
         Ok(())
     }
 
-    /// One line for each scenario, and under it the trials that went wrong.
+    /// One line for each scenario, and under it the trials that went wrong or returned useless entries.
     fn grouped(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         for (name, good, all) in self.counts() {
             writeln!(f, "  {name:<17}{good} of {all}")?;
             let trials = self.trials.iter().filter(|trial| trial.scenario == name);
-            for trial in trials.filter(|trial| !trial.passed()) {
+            for trial in trials.filter(|trial| !trial.passed() || !trial.remark().is_empty()) {
                 writeln!(f, "{:>8}  {}", trial.seed, trial.result())?;
             }
         }
@@ -318,6 +358,14 @@ impl std::fmt::Display for Report {
              tokens lost: {}\n",
             units(self.tokens_lost())
         )?;
+        match self.saved_by_bad_signatures() {
+            0 => {}
+            count => writeln!(
+                f,
+                "* held only because a returned signature was not valid: {count}. With a valid one the user \
+                 would have lost something. Repair the signatures first."
+            )?,
+        }
         match self.unanswered() {
             0 => {}
             count => writeln!(f, "without a usable answer: {count}")?,

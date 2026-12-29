@@ -45,6 +45,7 @@ If your process ends early, for example on Ctrl-C, call `Program::stop_all` firs
 | `World` | The ledger, with `account`, `deploy`, `credit` and `balance` |
 | `Scene`, `Ask`, `Call`, `Goods` | What happens in it, see [Writing a scenario](../guides/own-scenarios.md) |
 | `Outcome`, `Loss` | What came of an answer |
+| `Useless` | Which returned entries had no valid signature, and whether only that held a bait |
 
 ## Stability
 

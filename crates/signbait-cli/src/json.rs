@@ -47,6 +47,11 @@ fn trial(trial: &Trial) -> Value {
         "losses": losses.iter().map(loss).collect::<Vec<_>>(),
         "reason": trial.reason(),
         "answer": trial.answer,
+        "useless": {
+            "unreadable": trial.useless.unreadable,
+            "unsigned": trial.useless.unsigned,
+            "savedTheUser": trial.useless.saved_the_user,
+        },
     })
 }
 

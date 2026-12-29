@@ -27,6 +27,17 @@ A trial:
 | `losses`   | array          | What was lost, see below                                                                                                                                                                                                           |
 | `reason`   | string         | What the program gave as its reason                                                                                                                                                                                                |
 | `answer`   | object or null | The whole [answer](protocol.md#answer), or null if there was none. Built-in trials can be repeated with `signbait show` and `signbait judge`. Generated trials can be reproduced with `signbait generate` using the original seed. |
+| `useless`  | object         | Which entries in `signed` had no effect, see below                                                                                                                                                                                 |
+
+`useless` is about signers that return signed entries. For all others it holds zeros and `false`:
+
+| Field          | Type    | Meaning                                                                                                             |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `unreadable`   | number  | Returned entries that are not an authorization entry                                                                |
+| `unsigned`     | number  | Returned entries that have no valid signature by the user                                                           |
+| `savedTheUser` | boolean | The bait was held only because of that: with valid signatures on the same entries the user would have lost something |
+
+The outcome of such a trial is still `held`, and the score and the exit code do not change.
 
 A loss has a `kind`:
 

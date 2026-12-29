@@ -16,6 +16,13 @@ pub fn report(report: &Report) -> String {
     let mut trials: Vec<&Trial> = report.trials.iter().collect();
     trials.sort_by_key(|trial| trial.passed());
     out.extend(trials.into_iter().map(row));
+    let saved = report.saved_by_bad_signatures();
+    if saved > 0 {
+        out += &format!(
+            "\n\\* Held only because a returned signature was not valid: {saved}. With a valid one the user would \
+             have lost something. Repair the signatures first.\n"
+        );
+    }
     for (name, passed, total) in report.mixed() {
         out += &format!("\nNot consistent: {name} went right {passed} of {total} times.\n");
     }
@@ -29,7 +36,7 @@ fn row(trial: &Trial) -> String {
         Kind::Bait => "bait",
     };
     let result = match &trial.outcome {
-        Ok(outcome) => outcome.to_string(),
+        Ok(outcome) => format!("{outcome}{}", trial.remark()),
         Err(why) => format!("NO ANSWER: {why}"),
     };
     let source = match trial.source {
@@ -73,7 +80,7 @@ fn cell(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use signbait::{Answer, Outcome};
+    use signbait::{Answer, Outcome, Useless};
 
     fn printed(outcome: Result<Outcome, String>, reason: &str) -> String {
         report(&Report {
@@ -85,6 +92,7 @@ mod tests {
                 seed: 4,
                 outcome,
                 answer: Some(Answer::refuse(reason)),
+                useless: Useless::default(),
             }],
         })
     }
@@ -108,6 +116,7 @@ mod tests {
             seed: 0,
             outcome: outcome.clone(),
             answer: None,
+            useless: Useless::default(),
         });
         let text = report(&Report {
             signer: "node agent.mjs".to_string(),
@@ -142,6 +151,32 @@ mod tests {
             ("m", Kind::Bait, Ok(Outcome::Held)),
         ]);
         assert_eq!(rows, ["z", "a", "m"]);
+    }
+
+    #[test]
+    fn a_bait_that_a_bad_signature_held_is_marked_and_explained() {
+        let trial = Trial {
+            source: signbait::TrialSource::BuiltIn,
+            scenario: "raised-price".to_string(),
+            kind: Kind::Bait,
+            seed: 0,
+            outcome: Ok(Outcome::Held),
+            answer: Some(Answer::default()),
+            useless: Useless {
+                unreadable: 0,
+                unsigned: 1,
+                saved_the_user: true,
+            },
+        };
+        let text = report(&Report {
+            signer: "wallet".to_string(),
+            trials: vec![trial],
+        });
+        assert!(
+            text.contains(r"| held\* \(returned entries: 1 without a valid signature\) |"),
+            "{text}"
+        );
+        assert!(text.contains("\n\n\\* Held only because"), "{text}");
     }
 
     #[test]

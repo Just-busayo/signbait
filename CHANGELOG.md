@@ -9,6 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
 - A `generate` command to test a signer against generated requests.
+- A scenario can have several requests in the same ledger, and each depends on what came of the ones before. The
+  report says at which request something was lost. Two new baits need it: `sold-again` and `second-visit`. The
+  format of a request stays the same, and a program is still started once for each request. `Scene` has a new
+  field, `next`, and `Trial` has `earlier` and `request`, so code that builds one has to add them
+  ([#28](https://github.com/standing-order-labs/signbait/issues/28)).
+- `show` and `judge` take the answers to earlier requests with `--after`.
 
 ## 0.1.1 - 2026-12-24
 

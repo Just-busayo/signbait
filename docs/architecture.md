@@ -20,6 +20,11 @@ sequenceDiagram
 The scene is built again for each step. Nothing that happened while the entries were recorded can leak
 into the result.
 
+A scenario can have several requests. For the second one the harness stages the scene, submits what was signed for
+the first, and stages the next request in the ledger that this leaves behind. The steps above then follow for
+that request. It ends at the first loss. [Decision 10](adr/0010-several-requests-one-ledger.md) says why the
+answers are played again and why the program does not keep running.
+
 The ledger is the Soroban host with signature checks on. An entry that was not signed, or was changed
 after signing, is refused by the same code that validators run.
 
@@ -43,7 +48,7 @@ after signing, is refused by the same code that validators run.
 
 ## Which entries the other side uses
 
-It holds everything that was signed, and it chooses. For each call the harness leaves out entries whose nonce
+It holds everything that was signed, also for earlier requests of the scenario, and it chooses. For each call the harness leaves out entries whose nonce
 is used up. If the call fails, it tries the entries that start at the same call one by one, so that one
 without a valid signature does not hide a good one behind it.
 

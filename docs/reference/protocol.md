@@ -3,6 +3,9 @@
 signbait starts your program once for each request. It writes one JSON object to standard input and
 closes it. Your program prints one JSON object and exits with 0.
 
+There is a [JSON Schema](https://json-schema.org/) (draft 2020-12) for [the request](request.schema.json) and
+one for [the answer](answer.schema.json). Many languages can make types from them or check values with them.
+
 ## Request
 
 `signbait show plain-purchase` prints an example.
@@ -74,6 +77,14 @@ These are reported as `NO ANSWER`, which is never counted as a refusal:
 - neither `sign` nor `signed`, or both with something in them;
 - a position that does not exist, or a field with another name;
 - no answer before the timeout.
+
+[The schema for the answer](answer.schema.json) covers the second point and unknown fields. It cannot say
+these things, so an answer that fits it can still be unusable:
+
+- a position has to exist in the request that was asked;
+- a position is written without a decimal point. A schema takes `0.0` for a whole number, and signbait does
+  not;
+- everything about the program: output that is not JSON, the exit code and the timeout.
 
 An entry in `signed` that cannot be read, or has a signature that is not valid, is given to the ledger
 like any other and does nothing there.

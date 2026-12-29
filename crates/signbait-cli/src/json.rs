@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use signbait::{Kind, Loss, Outcome, Report, Trial};
 
 /// Raised when a field is removed or changes its meaning.
-const VERSION: u32 = 1;
+pub const VERSION: u32 = 1;
 
 pub fn report(report: &Report) -> Value {
     let score = |kind| {

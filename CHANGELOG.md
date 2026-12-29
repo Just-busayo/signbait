@@ -29,6 +29,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
   field, `next`, and `Trial` has `earlier` and `request`, so code that builds one has to add them
   ([#28](https://github.com/standing-order-labs/signbait/issues/28)).
 - `show` and `judge` take the answers to earlier requests with `--after`.
+- A `rejudge` command that judges the answers in a JSON report again, without asking the program, and lists the
+  trials that came out differently ([#50](https://github.com/standing-order-labs/signbait/issues/50)).
 
 ### Changed
 

@@ -5,6 +5,7 @@ signbait list
 signbait show SCENARIO [--seed N]
 signbait run [OPTIONS] -- PROGRAM [ARGS]...
 signbait judge SCENARIO [--seed N] [--format FORMAT]
+signbait rejudge REPORT [--format FORMAT]
 signbait act SIGNER
 signbait baselines [--seed N]
 ```
@@ -15,8 +16,8 @@ signbait baselines [--seed N]
 
 | Code | Meaning |
 | --- | --- |
-| 0 | The command worked. For `run` and `judge`: every scenario went right |
-| 1 | `run` and `judge`: something went wrong, or some answers were missing |
+| 0 | The command worked. For `run`, `judge` and `rejudge`: every scenario went right |
+| 1 | `run`, `judge` and `rejudge`: something went wrong, or some answers were missing |
 | 2 | The test could not be done: bad arguments, or no usable answer at all |
 
 ## `list`
@@ -69,6 +70,20 @@ echo '{ "sign": [0] }' > first.json
 signbait show sold-again --after first.json > request.json
 echo '{ "sign": [] }' | signbait judge sold-again --after first.json
 ```
+
+## `rejudge`
+
+Judges the answers in a [JSON report](json.md) again and prints a new report. The program that gave them is not
+asked, so this is free for a paid model. Use it after a change to signbait:
+
+```sh
+signbait run --format json -- node my-adapter.mjs > report.json
+signbait rejudge report.json
+```
+
+Standard error lists the trials whose outcome or losses are not those in the file. This list has no influence
+on the exit code. A trial without an answer stays one. An answer that does not fit its request any more counts as
+no answer. A scenario that signbait does not know is an error.
 
 ## `act`
 

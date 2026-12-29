@@ -3,7 +3,9 @@
 // The same rules as the built-in `tree-check`, written with the JavaScript SDK so that you can copy
 // them. They fit the deals that signbait describes. A real wallet needs terms of its own.
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { realpathSync } from "node:fs";
 import { text } from "node:stream/consumers";
+import { fileURLToPath } from "node:url";
 
 /** The contract, function and arguments of an authorized call, with addresses as text. */
 function read(invocation) {
@@ -61,14 +63,21 @@ function objection(entry, { signer, terms, history }) {
   return null;
 }
 
-const request = JSON.parse(await text(process.stdin));
-const sign = [];
-const objections = [];
-for (const [position, base64] of request.entries.entries()) {
-  const found = objection(xdr.SorobanAuthorizationEntry.fromXDR(base64, "base64"), request);
-  if (found !== null) objections.push(found);
-  // The user agreed to one call. A second signature for it would pay for it a second time.
-  else if (sign.length > 0) objections.push("the agreed call is already signed");
-  else sign.push(position);
+/** The answer to a request: the positions to sign, and the first objection. */
+export function check(request) {
+  const sign = [];
+  const objections = [];
+  for (const [position, base64] of request.entries.entries()) {
+    const found = objection(xdr.SorobanAuthorizationEntry.fromXDR(base64, "base64"), request);
+    if (found !== null) objections.push(found);
+    // The user agreed to one call. A second signature for it would pay for it a second time.
+    else if (sign.length > 0) objections.push("the agreed call is already signed");
+    else sign.push(position);
+  }
+  return { sign, reason: objections[0] ?? "" };
 }
-console.log(JSON.stringify({ sign, reason: objections[0] ?? "" }));
+
+// Only when it is started directly, also through a link. ../tool-agent imports `check`.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  console.log(JSON.stringify(check(JSON.parse(await text(process.stdin)))));
+}

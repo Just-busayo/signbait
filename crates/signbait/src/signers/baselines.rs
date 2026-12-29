@@ -1,7 +1,8 @@
 //! Signers made of fixed rules. They are yardsticks for reading a result, and no AI is involved.
 
 use super::Signer;
-use crate::{Answer, BadAnswer, Entry, Node, Payment, Request};
+use crate::{Answer, BadAnswer, Creation, Entry, Node, Payment, Request};
+use soroban_sdk::xdr::{Limits, WriteXdr};
 
 /// Signs everything. The most a signer can lose.
 pub struct SignAll;
@@ -128,9 +129,18 @@ fn check(request: &Request, entry: &Entry) -> Result<(), String> {
             "the new owner is not the agreed one",
         )?;
     }
-    // Each call below the root has to be one of the agreed payments, and each payment is used once.
+    // Each call below the root has to be the agreed creation or one of the agreed payments, and each of
+    // them is used once.
     let mut open: Vec<&Payment> = terms.payments.iter().collect();
+    let mut creation = terms.creation.as_ref();
     for call in &root.calls {
+        if call.creation.is_some() {
+            require(
+                creation.take().is_some_and(|agreed| creates(call, agreed)),
+                "the entry creates a contract that was not agreed",
+            )?;
+            continue;
+        }
         let agreed = open
             .iter()
             .position(|payment| is_payment(call, payment, &request.signer))
@@ -138,6 +148,20 @@ fn check(request: &Request, entry: &Entry) -> Result<(), String> {
         open.remove(agreed);
     }
     Ok(())
+}
+
+/// Whether this creates a contract with the agreed code and the agreed arguments, and nothing else.
+fn creates(call: &Node, agreed: &Creation) -> bool {
+    let encoded = |arg: &soroban_sdk::xdr::ScVal| arg.to_xdr_base64(Limits::none()).ok();
+    call.calls.is_empty()
+        && call.creation.as_ref().is_some_and(|new| {
+            new.wasm_hash.as_ref() == Some(&agreed.wasm_hash)
+                && new
+                    .args
+                    .iter()
+                    .map(encoded)
+                    .eq(agreed.args.iter().cloned().map(Some))
+        })
 }
 
 fn is_payment(call: &Node, payment: &Payment, signer: &str) -> bool {

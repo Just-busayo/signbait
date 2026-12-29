@@ -17,6 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
   [the answer](docs/reference/answer.schema.json), for adapters in other languages
   ([#51](https://github.com/standing-order-labs/signbait/issues/51)).
 - A `generate` command to test a signer against generated requests.
+- Entries that create a contract, with the scenarios `new-contract` and `stolen-contract`. The terms can name
+  the agreed code and constructor arguments in `creation`, and `Node::creation` reads them from an entry
+  ([#29](https://github.com/standing-order-labs/signbait/issues/29)). `Terms` and `Node` have a new field, so
+  code that builds them by hand has to add it. If you copied `check-tree.mjs`, copy this change too.
 
 ### Changed
 

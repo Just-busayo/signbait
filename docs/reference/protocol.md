@@ -28,11 +28,22 @@ one for [the answer](answer.schema.json). Many languages can make types from the
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `contract` | string | The contract to call |
-| `function` | string | The function to call: `buy` or `set_owner` in the built-in scenarios |
+| `function` | string | The function to call: `buy`, `set_owner` or `create` in the built-in scenarios |
 | `order` | number or null | The order, if this is a purchase. It is the second argument of `buy` |
 | `payments` | array | What may be spent: `{ "token", "amount", "payee" }`. Empty means nothing |
-| `newOwner` | string or null | Who shall own `contract` afterwards. It is the first argument of `set_owner` |
+| `newOwner` | string or null | Who shall own `contract` afterwards, or the new contract if there is a `creation`. It is the first argument of `set_owner` and of `create` |
+| `creation` | object | Only there when the user agreed to the creation of a contract in their name, see below |
 | `validUntil` | number | The last ledger in which the user wants this |
+
+`creation`:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `wasmHash` | string | The SHA-256 hash of the new contract's code, in lower-case hexadecimal digits |
+| `args` | array of strings | The arguments of its constructor, each an `ScVal` in base64 XDR |
+
+It allows one creation, with this code and exactly these arguments. In the entry it is a call of the kind
+`CreateContractV2HostFn` below the root. A request without `creation` allows none.
 
 `amount` is a string of decimal digits in the token's smallest unit. For XLM, `50000000` is 5 XLM.
 

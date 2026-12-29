@@ -10,6 +10,15 @@ updates:
       # The Soroban host checks signatures with version 2. Signing should use the same code.
       - dependency-name: ed25519-dalek
         update-types: ["version-update:semver-major"]
+      # Later versions need a crate whose license deny.toml does not permit. See Cargo.toml.
+      - dependency-name: jsonschema
+        versions: [">=0.21"]
+      # These two are raised by hand, together. Later versions need changes in the generator, and can turn a
+      # seed into other requests than before.
+      - dependency-name: rand
+        versions: [">=0.9"]
+      - dependency-name: rand_chacha
+        versions: [">=0.4"]
     groups:
       cargo:
         patterns: ["*"]

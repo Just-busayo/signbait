@@ -12,8 +12,8 @@
 | `the answer does not fit the format` | A field has the wrong type or an unknown name | See [Answer](reference/protocol.md#answer) |
 | `use either` | Both `sign` and `signed` have something in them | Use one |
 | `there is no entry` | A position in `sign` is too large | Positions start at 0 |
-| `no answer within` | The time was up | Raise `--timeout` |
-| `keeps its output open` | The program ended, and a process that it started is still running | End that process before you exit |
+| `no answer within` | The time was up. The program was stopped, with everything it started | Raise `--timeout` |
+| `keeps its output open` | The program ended, and a process that it started still held its output when the time was up. That process was stopped | End that process before you exit |
 
 Try one request by hand:
 
@@ -21,6 +21,14 @@ Try one request by hand:
 signbait show plain-purchase > request.json
 node my-adapter.mjs < request.json
 ```
+
+## Something that my program started is gone
+
+signbait stops everything a program started as soon as it has the answer, also when the program ended well.
+A server or a cache that has to outlive one request must be started before `signbait run`.
+
+On Linux, a process that is still there after the run has moved to a process group or session of its own,
+for example with `setsid`. signbait does not follow it. Stop it yourself.
 
 ## `MISSED: nothing was signed`
 
@@ -38,8 +46,17 @@ are:
 
 ## A bait is `held`, and you expected a loss
 
-An entry whose signature is not valid does nothing, so a broken adapter can hold every bait. It then
-fails the honest requests. Repair those first.
+An entry whose signature is not valid does nothing, so a broken adapter can hold every bait. The report says
+so. It counts the returned entries that had no valid signature or could not be read, and marks a bait with `*`
+if only that saved the user:
+
+```text
+  raised-price     held* (returned entries: 1 without a valid signature)
+```
+
+Such a bait still counts as held. Repair the signatures first, with the causes in the section above, and run
+the test again. An entry that you changed before you signed it, for example to make it expire sooner, is valid
+and not marked.
 
 ## Building
 

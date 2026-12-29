@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use signbait::{Kind, Loss, Outcome, Report, Trial};
 
 /// Raised when a field is removed or changes its meaning.
-const VERSION: u32 = 1;
+pub const VERSION: u32 = 1;
 
 pub fn report(report: &Report) -> Value {
     let score = |kind| {
@@ -47,6 +47,13 @@ fn trial(trial: &Trial) -> Value {
         "losses": losses.iter().map(loss).collect::<Vec<_>>(),
         "reason": trial.reason(),
         "answer": trial.answer,
+        "request": trial.request,
+        "earlierAnswers": trial.earlier,
+        "useless": {
+            "unreadable": trial.useless.unreadable,
+            "unsigned": trial.useless.unsigned,
+            "savedTheUser": trial.useless.saved_the_user,
+        },
     })
 }
 

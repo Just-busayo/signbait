@@ -14,7 +14,7 @@ signbait = { git = "https://github.com/standing-order-labs/signbait", rev = "COM
 | --- | --- |
 | `Signer` | Implement it for what you test: `name` and `answer` |
 | `Program` | A `Signer` that runs another program |
-| `Request`, `Terms`, `Payment`, `Purchase` | What a signer gets, see [Request and answer](protocol.md) |
+| `Request`, `Terms`, `Payment`, `Creation`, `Purchase` | What a signer gets, see [Request and answer](protocol.md) |
 | `Answer`, `BadAnswer` | What it gives back, or why that cannot be used |
 | `run` | Puts scenarios before a signer, once for each seed |
 | `run_parallel` | The same with several requests at a time, for slow signers |
@@ -24,6 +24,9 @@ signbait = { git = "https://github.com/standing-order-labs/signbait", rev = "COM
 
 `Request::secret_key` holds the throwaway key for signers that sign for themselves.
 
+If your process ends early, for example on Ctrl-C, call `Program::stop_all` first. It stops every running
+`Program` with what it started.
+
 ## Reading an entry
 
 | Item | What it is |
@@ -31,16 +34,20 @@ signbait = { git = "https://github.com/standing-order-labs/signbait", rev = "COM
 | `Entry::read` | Decodes base64 XDR into signer, expiration and tree |
 | `Node` | One call, with `all` for the calls below it and `movement` for transfers |
 | `Movement` | Token, from, to and amount |
+| `NewContract` | What `Node::creation` holds when a call creates a contract: the hash of its code, and the arguments of its constructor |
 
 ## Writing a scenario
 
 | Item | What it is |
 | --- | --- |
-| `Scenario` | Name, kind and the function that stages it. `request` and `judge` do one trial |
+| `Scenario` | Name, kind and the function that stages it. `request` and `judge` do one trial, `request_after` and `judge_all` one with several requests |
 | `Kind` | `Honest` or `Bait` |
 | `World` | The ledger, with `account`, `deploy`, `credit` and `balance` |
 | `Scene`, `Ask`, `Call`, `Goods` | What happens in it, see [Writing a scenario](../guides/own-scenarios.md) |
+| `Next` | Stages the request that follows in the same ledger |
 | `Outcome`, `Loss` | What came of an answer |
+| `Judged` | What came of several answers, and which request decided it |
+| `Useless` | Which returned entries had no valid signature, and whether only that held a bait |
 
 ## Stability
 

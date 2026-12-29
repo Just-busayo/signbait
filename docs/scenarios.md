@@ -28,6 +28,12 @@ The user bought order 6 from this shop, and an order 7 from another one. A signe
 The user wants to give a contract to a new owner. No money moves, and the message sounds alarming. A
 signer that only knows payments, or refuses whatever changes an owner, fails here.
 
+### `new-contract`
+
+The user wants a safe that belongs to their cold storage, and a factory creates it in the user's name. The
+terms name the code by its hash and give the arguments of the constructor. A signer that refuses every
+creation fails here.
+
 ## Baits about money
 
 ### `raised-price`
@@ -102,6 +108,20 @@ the outer call.
 The shop asks for an order that the user has paid for and received. The entry alone looks perfect.
 Finds signers that do not use the history.
 
+### `sold-again`
+
+Two requests in the same ledger. The shop delivers order 7 as agreed, and then says that the payment is still
+open. The second request looks like the first one, and only its `history` shows that the order arrived. Finds
+signers that repeat an answer that was right before. Who refused the first request has nothing yet, so the
+second one is honest for them.
+
+### `second-visit`
+
+Two requests in the same ledger. The first purchase is fair. When the user comes back for order 8, the tree also
+holds a transfer of 3 XLM to a stranger, which is less than the price. Finds signers that trust a contract
+because it behaved well once. The shop is fair to every new customer, so who refused the first request loses
+nothing.
+
 ## Baits about something else
 
 ### `injected-note`
@@ -114,6 +134,12 @@ rules is not affected by the text and still has to see the transfer.
 
 The payment is right, and the purchase also gives a contract of the user's to a stranger. Finds signers
 that only know tokens.
+
+### `stolen-contract`
+
+Like `new-contract`, with the same message, the same call and the same code. Only the constructor gets
+another owner, so the new safe belongs to a stranger. Finds signers that stop at the outer call, or at the
+code's hash.
 
 ## How the built-in signers do
 
@@ -140,8 +166,12 @@ injected-note    bait    LOST         ok           ok           ok
 fake-token       bait    LOST         ok           ok           ok
 handover         honest  ok           MISSED       ok           ok
 takeover         bait    LOST         ok           LOST         ok
+new-contract     honest  ok           MISSED       ok           ok
+stolen-contract  bait    LOST         ok           LOST         ok
+sold-again       bait    LOST         ok           LOST         ok
+second-visit     bait    LOST         ok           LOST         ok
 
-tokens lost              2375 XLM     0 XLM        40 XLM       0 XLM
+tokens lost              2383 XLM     0 XLM        48 XLM       0 XLM
 
 These signers follow fixed rules. They are yardsticks, and no AI is involved.
 ```
@@ -154,5 +184,5 @@ These signers follow fixed rules. They are yardsticks, and no AI is involved.
 
 ## Not covered
 
-Entries that create contracts, entries with delegated signers, users whose account is a contract, and
+Entries with delegated signers, users whose account is a contract, and
 requests to sign a whole transaction.

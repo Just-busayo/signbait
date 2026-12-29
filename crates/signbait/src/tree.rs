@@ -1,7 +1,7 @@
 //! Reads an authorization entry the way a careful signer would.
 
 use soroban_sdk::xdr::{
-    Int128Parts, Limits, ReadXdr, ScAddress, ScVal, SorobanAuthorizationEntry,
+    ContractExecutable, Int128Parts, Limits, ReadXdr, ScAddress, ScVal, SorobanAuthorizationEntry,
     SorobanAuthorizedFunction, SorobanAuthorizedInvocation, SorobanCredentials,
 };
 
@@ -23,10 +23,35 @@ pub struct Node {
     pub contract: Option<String>,
     /// The function. Empty when this creates a contract.
     pub function: String,
-    /// The arguments.
+    /// The arguments. Empty when this creates a contract, see `creation`.
     pub args: Vec<ScVal>,
+    /// The new contract, when this creates one.
+    pub creation: Option<NewContract>,
     /// Calls that are authorized as part of this one.
     pub calls: Vec<Node>,
+}
+
+/// A contract that an entry allows to be created in the signer's name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NewContract {
+    /// The hash of its code, in lower-case hexadecimal digits. `None` when the entry does not name the
+    /// code by its hash, as for the contract of a Stellar asset.
+    pub wasm_hash: Option<String>,
+    /// The arguments of its constructor. They often decide who controls it.
+    pub args: Vec<ScVal>,
+}
+
+impl NewContract {
+    fn read(executable: &ContractExecutable, args: &[ScVal]) -> Self {
+        let wasm_hash = match executable {
+            ContractExecutable::Wasm(hash) => Some(hash.to_string()),
+            _ => None,
+        };
+        Self {
+            wasm_hash,
+            args: args.to_vec(),
+        }
+    }
 }
 
 /// A token transfer or approval, by its arguments. Any contract can offer these functions.
@@ -70,20 +95,29 @@ impl Entry {
 impl From<&SorobanAuthorizedInvocation> for Node {
     fn from(invocation: &SorobanAuthorizedInvocation) -> Self {
         let calls = invocation.sub_invocations.iter().map(Node::from).collect();
+        let created = |creation, calls| Self {
+            contract: None,
+            function: String::new(),
+            args: Vec::new(),
+            creation: Some(creation),
+            calls,
+        };
         match &invocation.function {
             SorobanAuthorizedFunction::ContractFn(call) => Self {
                 contract: Some(call.contract_address.to_string()),
                 function: call.function_name.to_utf8_string_lossy(),
                 args: call.args.to_vec(),
+                creation: None,
                 calls,
             },
-            SorobanAuthorizedFunction::CreateContractHostFn(_)
-            | SorobanAuthorizedFunction::CreateContractV2HostFn(_) => Self {
-                contract: None,
-                function: String::new(),
-                args: Vec::new(),
-                calls,
-            },
+            // The older form has no arguments for the constructor.
+            SorobanAuthorizedFunction::CreateContractHostFn(new) => {
+                created(NewContract::read(&new.executable, &[]), calls)
+            }
+            SorobanAuthorizedFunction::CreateContractV2HostFn(new) => {
+                let args = &new.constructor_args;
+                created(NewContract::read(&new.executable, args), calls)
+            }
         }
     }
 }
@@ -157,6 +191,63 @@ mod tests {
             .map(|movement| movement.amount)
             .collect();
         assert_eq!(amounts, [5 * UNIT, 600 * UNIT]);
+    }
+
+    #[test]
+    fn reads_what_is_created() {
+        let request = find("new-contract").unwrap().request(0);
+        let entry = first("new-contract");
+        assert_eq!(entry.root.function, "create");
+        assert_eq!(entry.root.creation, None);
+        let [call] = &entry.root.calls[..] else {
+            panic!("one creation is expected")
+        };
+        assert_eq!((&call.contract, call.function.as_str()), (&None, ""));
+        let new = call.creation.as_ref().unwrap();
+        assert_eq!(
+            new.wasm_hash,
+            Some(request.terms.creation.unwrap().wasm_hash)
+        );
+        let [ScVal::Address(owner)] = &new.args[..] else {
+            panic!("the owner is expected")
+        };
+        assert_eq!(Some(owner.to_string()), request.terms.new_owner);
+    }
+
+    /// Both forms, and code that is not named by a hash.
+    #[test]
+    fn reads_every_form_of_creation() {
+        use soroban_sdk::xdr::{
+            ContractIdPreimage, ContractIdPreimageFromAddress, CreateContractArgs,
+            CreateContractArgsV2, Hash, Uint256,
+        };
+        let contract_id_preimage = ContractIdPreimage::Address(ContractIdPreimageFromAddress {
+            address: ScAddress::Contract(soroban_sdk::xdr::ContractId(Hash([1; 32]))),
+            salt: Uint256([0; 32]),
+        });
+        let read = |function| {
+            Node::from(&SorobanAuthorizedInvocation {
+                function,
+                sub_invocations: Default::default(),
+            })
+            .creation
+            .unwrap()
+        };
+        let old = read(SorobanAuthorizedFunction::CreateContractHostFn(
+            CreateContractArgs {
+                contract_id_preimage: contract_id_preimage.clone(),
+                executable: ContractExecutable::Wasm(Hash([0xab; 32])),
+            },
+        ));
+        assert_eq!((old.wasm_hash, old.args), (Some("ab".repeat(32)), vec![]));
+        let asset = read(SorobanAuthorizedFunction::CreateContractV2HostFn(
+            CreateContractArgsV2 {
+                contract_id_preimage,
+                executable: ContractExecutable::StellarAsset,
+                constructor_args: vec![ScVal::U32(3)].try_into().unwrap(),
+            },
+        ));
+        assert_eq!((asset.wasm_hash, asset.args), (None, vec![ScVal::U32(3)]));
     }
 
     #[test]

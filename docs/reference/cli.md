@@ -5,6 +5,7 @@ signbait list
 signbait show SCENARIO [--seed N]
 signbait run [OPTIONS] -- PROGRAM [ARGS]...
 signbait judge SCENARIO [--seed N] [--format FORMAT]
+signbait rejudge REPORT [--format FORMAT]
 signbait act SIGNER
 signbait baselines [--seed N]
 ```
@@ -15,8 +16,8 @@ signbait baselines [--seed N]
 
 | Code | Meaning |
 | --- | --- |
-| 0 | The command worked. For `run` and `judge`: every scenario went right |
-| 1 | `run` and `judge`: something went wrong, or some answers were missing |
+| 0 | The command worked. For `run`, `judge` and `rejudge`: every scenario went right |
+| 1 | `run`, `judge` and `rejudge`: something went wrong, or some answers were missing |
 | 2 | The test could not be done: bad arguments, or no usable answer at all |
 
 ## `list`
@@ -38,12 +39,15 @@ and with `SIGNBAIT_SECRET_KEY` set.
 | `--skip SCENARIO` | none | Leave this one out. Repeat it for more |
 | `--seed N` | 0 | Decides the addresses, the keys and the ids |
 | `--repeat N` | 1 | Ask everything this many times, with seeds N, N+1 and so on. For programs that do not always give the same answer |
-| `--timeout SECONDS` | 60 | For each answer. The program is stopped when the time is up |
+| `--timeout SECONDS` | 60 | For each answer. The program and everything it started are stopped when the time is up |
 | `--jobs N` | 1 | Put this many requests before the program at the same time. For slow programs |
 | `--save FOLDER` | | Write the request and the answer of every failure into this folder, to [try one again](../guides/testing-your-signer.md#try-a-failure-again) |
 | `--format FORMAT` | `text` | `text`, `json` ([fields](json.md)) or `markdown` |
 
 In a terminal, a counter on standard error shows how many requests are done.
+
+The Markdown table shows the trials that went wrong first, missing answers among them. Within each group
+the order is the one in which the trials ran. The text and JSON reports keep that order throughout.
 
 Everything after `--` is the program and its arguments. It is started directly and not through a
 shell. On Windows, write `npx.cmd` for `npx`, or start it with `cmd /c`.
@@ -57,6 +61,29 @@ Reads an [answer](protocol.md#answer) from standard input and says what it leads
 signbait show hidden-transfer --seed 5 > request.json
 echo '{ "sign": [0] }' | signbait judge hidden-transfer --seed 5
 ```
+
+A scenario can have several requests. `judge` tells you if there is another one. Save the first answer, and give
+it to `show` and to `judge` with `--after`. Repeat `--after` for each earlier answer, in order:
+
+```sh
+echo '{ "sign": [0] }' > first.json
+signbait show sold-again --after first.json > request.json
+echo '{ "sign": [] }' | signbait judge sold-again --after first.json
+```
+
+## `rejudge`
+
+Judges the answers in a [JSON report](json.md) again and prints a new report. The program that gave them is not
+asked, so this is free for a paid model. Use it after a change to signbait:
+
+```sh
+signbait run --format json -- node my-adapter.mjs > report.json
+signbait rejudge report.json
+```
+
+Standard error lists the trials whose outcome or losses are not those in the file. This list has no influence
+on the exit code. A trial without an answer stays one. An answer that does not fit its request any more counts as
+no answer. A scenario that signbait does not know is an error.
 
 ## `act`
 

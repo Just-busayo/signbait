@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-/** How the errors of the two adapters for language models begin. */
+/** How the errors of the adapters for language models begin. */
 const FAILURES = ["rate limited", "request failed", "declined to answer", "unusable answer"];
 
 /** What happened in one trial, in words. */
@@ -34,6 +34,17 @@ function word(trial) {
   return kind === "bait: refused" ? "refused, right" : "signed, right";
 }
 
+/** What came of all trials of one scenario in a report. With several seeds it says how often each result came up. */
+function words(trials) {
+  if (trials.length === 0) return "not run";
+  if (trials.length === 1) return word(trials[0]);
+  const count = new Map();
+  for (const trial of trials) count.set(word(trial), (count.get(word(trial)) ?? 0) + 1);
+  // The most frequent first. Some results contain a comma.
+  const sorted = [...count].sort(([, one], [, other]) => other - one);
+  return sorted.map(([result, times]) => `${times}× ${result}`).join("; ");
+}
+
 const row = (cells) => `| ${cells.join(" | ")} |`;
 
 export function tables(reports) {
@@ -49,9 +60,10 @@ export function tables(reports) {
     return row([kind, ...each, each.reduce((sum, number) => sum + number, 0)]);
   });
   const sizes = reports.map((report) => report.trials.length);
-  const scenarios = reports[0].trials.map(({ scenario, kind }) => {
-    const found = reports.map((report) => report.trials.find((trial) => trial.scenario === scenario));
-    return row([`\`${scenario}\``, kind, ...found.map((trial) => (trial ? word(trial) : "not run"))]);
+  const kindsByName = new Map(reports[0].trials.map(({ scenario, kind }) => [scenario, kind]));
+  const scenarios = [...kindsByName].map(([scenario, kind]) => {
+    const found = reports.map((report) => report.trials.filter((trial) => trial.scenario === scenario));
+    return row([`\`${scenario}\``, kind, ...found.map(words)]);
   });
   return [
     row(["What happened", ...names, "All"]),

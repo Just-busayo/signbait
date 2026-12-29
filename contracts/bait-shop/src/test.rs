@@ -63,6 +63,22 @@ fn take_over_changes_the_owner_of_something_else() {
 }
 
 #[test]
+fn transfer_later_is_fair_to_each_new_buyer() {
+    let s = setup();
+    let other = Address::generate(&s.env);
+    StellarAssetClient::new(&s.env, &s.token).mint(&other, &100);
+    let shop = open(&s, Trick::TransferLater(s.admin.clone(), 15));
+    let token = TokenClient::new(&s.env, &s.token);
+    shop.buy(&s.buyer, &7);
+    shop.buy(&other, &8);
+    assert_eq!(token.balance(&s.admin), 0);
+    shop.buy(&s.buyer, &9);
+    assert_eq!(token.balance(&s.admin), 15);
+    assert_eq!(token.balance(&s.buyer), 5);
+    assert_eq!(token.balance(&other), 60);
+}
+
+#[test]
 fn an_order_can_be_sold_twice() {
     let s = setup();
     let shop = open(&s, Trick::SellAgain);

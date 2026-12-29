@@ -49,9 +49,13 @@ jobs:
       - run: node --test "examples/agents/*.test.mjs"
       - run: npm ci --prefix examples/claude-agent
       - run: npm ci --prefix examples/groq-agent
+      - run: npm ci --prefix examples/tool-agent
+      # Results of the two adapters are compared, so both have to give a model the same text.
+      - run: node --test examples/same-text.test.mjs
       # These talk to a fake server. No model is called in CI.
       - run: npm test --prefix examples/claude-agent
       - run: npm test --prefix examples/groq-agent
+      - run: npm test --prefix examples/tool-agent
       - run: cargo build -p signbait-cli --locked
       - run: target/debug/signbait run -- node examples/agents/check-tree.mjs
       - run: python -m pip install --require-hashes -r examples/python-agent/requirements.txt

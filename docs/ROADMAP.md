@@ -15,14 +15,14 @@ has promised it. The [milestones](https://github.com/standing-order-labs/signbai
 
 ## 2. More kinds of entry (next)
 
-- Entries that create a contract in the user's name ([#29](https://github.com/standing-order-labs/signbait/issues/29)).
+- Entries that create a contract in the user's name ([#29](https://github.com/standing-order-labs/signbait/issues/29)) (done, not released yet).
 - Entries with delegated signers, from CAP-71 ([#27](https://github.com/standing-order-labs/signbait/issues/27)).
 - Requests with the older credentials, for signers that still meet them ([#18](https://github.com/standing-order-labs/signbait/issues/18)).
 - A user whose account is a contract with a spending limit ([#26](https://github.com/standing-order-labs/signbait/issues/26)).
 
 ## 3. Longer stories
 
-- Several requests in one ledger, so that a harmless first deal can prepare a bad second one ([#28](https://github.com/standing-order-labs/signbait/issues/28)).
+- Several requests in one ledger, so that a harmless first deal can prepare a bad second one (done, not released yet).
 - Losses in tokens other than XLM ([#19](https://github.com/standing-order-labs/signbait/issues/19)).
 - Subscriptions and other deals than a purchase and a handover (idea).
 - Signing whole transactions and not only entries ([#54](https://github.com/standing-order-labs/signbait/issues/54)).

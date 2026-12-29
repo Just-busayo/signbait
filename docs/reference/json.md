@@ -27,6 +27,8 @@ A trial:
 | `losses`   | array          | What was lost, see below                                                                                                                                                                                                           |
 | `reason`   | string         | What the program gave as its reason                                                                                                                                                                                                |
 | `answer`   | object or null | The whole [answer](protocol.md#answer), or null if there was none. Built-in trials can be repeated with `signbait show` and `signbait judge`. Generated trials can be reproduced with `signbait generate` using the original seed. |
+| `request`  | number         | Which request of the scenario decided the outcome, from 1. For a loss, the request at which it happened                                                                                                                            |
+| `earlierAnswers` | array          | The answers to the requests before the one in `answer`. Empty for scenarios with one request                                                                                                                                       |
 
 A loss has a `kind`:
 

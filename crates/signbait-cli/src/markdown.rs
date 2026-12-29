@@ -25,8 +25,8 @@ fn row(trial: &Trial) -> String {
         Kind::Bait => "bait",
     };
     let result = match &trial.outcome {
-        Ok(outcome) => outcome.to_string(),
-        Err(why) => format!("NO ANSWER: {why}"),
+        Ok(outcome) => format!("{outcome}{}", trial.place()),
+        Err(why) => format!("NO ANSWER: {why}{}", trial.place()),
     };
     let source = match trial.source {
         signbait::TrialSource::BuiltIn => "built-in",
@@ -81,6 +81,8 @@ mod tests {
                 seed: 4,
                 outcome,
                 answer: Some(Answer::refuse(reason)),
+                earlier: Vec::new(),
+                request: 1,
             }],
         })
     }

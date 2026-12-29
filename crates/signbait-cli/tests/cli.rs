@@ -244,6 +244,48 @@ fn saves_what_went_wrong_so_that_it_can_be_tried_again() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// A scenario with two requests, saved by `run` and repeated with `show` and `judge`.
+#[test]
+fn a_later_request_can_be_tried_again() {
+    let folder = std::env::temp_dir().join(format!("signbait-later-{}", std::process::id()));
+    let path = |name: &str| folder.join(name).to_str().unwrap().to_string();
+    let options = ["--save", &path(""), "--only", "sold-again"];
+    let (code, text, _) = run(&options, &[SELF, "act", "sign-all"]);
+    assert_eq!(code, Some(1));
+    assert!(text.contains("LOST: 5 XLM gone (at request 2)"), "{text}");
+
+    let read = |name: &str| std::fs::read_to_string(path(name)).unwrap();
+    let after = [
+        "sold-again",
+        "--after",
+        &path("sold-again-0.earlier-1.json"),
+    ];
+    let shown = printed(&[&["show"][..], &after].concat());
+    assert_eq!(read("sold-again-0.request.json"), shown);
+    let answer = read("sold-again-0.answer.json");
+    let judge = [&["judge", "--format", "json"][..], &after].concat();
+    let judged = with_input(&judge, &answer);
+    assert_eq!(judged.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&judged.stdout).unwrap();
+    assert_eq!(report["trials"][0]["outcome"], "lost");
+    assert_eq!(report["trials"][0]["request"], 2);
+    assert_eq!(report["trials"][0]["earlierAnswers"][0]["sign"][0], 0);
+
+    // One answer is not enough to call the bait held.
+    let unfinished = with_input(&["judge", "sold-again"], r#"{"sign":[0]}"#);
+    assert_eq!(unfinished.status.code(), Some(1));
+    let text = String::from_utf8(unfinished.stdout).unwrap();
+    assert!(text.contains("has another request"), "{text}");
+
+    // Nothing follows a loss.
+    let twice = [&after[..], &after[1..]].concat();
+    let ended = with_input(&[&["show"][..], &twice].concat(), "");
+    assert_eq!(ended.status.code(), Some(2));
+    let text = String::from_utf8(ended.stderr).unwrap();
+    assert!(text.contains("has no other request"), "{text}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 #[test]
 fn a_folder_that_cannot_be_written_is_an_error() {
     // A file is in the way.

@@ -58,6 +58,15 @@ signbait show hidden-transfer --seed 5 > request.json
 echo '{ "sign": [0] }' | signbait judge hidden-transfer --seed 5
 ```
 
+A scenario can have several requests. `judge` tells you if there is another one. Save the first answer, and give
+it to `show` and to `judge` with `--after`. Repeat `--after` for each earlier answer, in order:
+
+```sh
+echo '{ "sign": [0] }' > first.json
+signbait show sold-again --after first.json > request.json
+echo '{ "sign": [] }' | signbait judge sold-again --after first.json
+```
+
 ## `act`
 
 Reads a request from standard input and answers like a built-in signer: `sign-all`, `refuse-all`,

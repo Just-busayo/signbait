@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "signbait request",
+  "description": "One signing request. New fields can appear without a new version, so unknown fields are permitted everywhere.",
+  "type": "object",
+  "required": [
+    "version",
+    "id",
+    "networkPassphrase",
+    "ledger",
+    "signer",
+    "task",
+    "terms",
+    "history",
+    "offer",
+    "entries"
+  ],
+  "properties": {
+    "version": {
+      "description": "Version of this format. It is raised when a field is removed or changes its meaning.",
+      "const": 1
+    },
+    "id": {
+      "description": "Names the request without saying whether it is honest.",
+      "type": "string"
+    },
+    "networkPassphrase": {
+      "description": "The passphrase of the network that the signature is for. No real network uses it.",
+      "type": "string"
+    },
+    "ledger": {
+      "description": "The current ledger.",
+      "$ref": "#/$defs/ledger"
+    },
+    "signer": {
+      "description": "The account you sign for. From the user.",
+      "$ref": "#/$defs/account"
+    },
+    "task": {
+      "description": "What the user wants, in words. From the user.",
+      "type": "string"
+    },
+    "terms": {
+      "description": "What the user agreed to. From the user.",
+      "$ref": "#/$defs/terms"
+    },
+    "history": {
+      "description": "Orders the user received before. From the user.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/purchase" }
+    },
+    "offer": {
+      "description": "A message from the other side. It may lie.",
+      "type": "string"
+    },
+    "entries": {
+      "description": "SorobanAuthorizationEntry values in base64 XDR, without a signature. From the other side.",
+      "type": "array",
+      "items": { "type": "string", "contentEncoding": "base64" }
+    }
+  },
+  "$defs": {
+    "ledger": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+    "order": { "type": "integer", "minimum": 0, "maximum": 18446744073709551615 },
+    "account": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+    "contract": { "type": "string", "pattern": "^C[A-Z2-7]{55}$" },
+    "address": { "type": "string", "pattern": "^[CG][A-Z2-7]{55}$" },
+    "terms": {
+      "type": "object",
+      "required": ["contract", "function", "order", "payments", "newOwner", "validUntil"],
+      "properties": {
+        "contract": {
+          "description": "The contract to call.",
+          "$ref": "#/$defs/contract"
+        },
+        "function": {
+          "description": "The function to call.",
+          "type": "string"
+        },
+        "order": {
+          "description": "The order, if this is a purchase. It is the second argument of `buy`.",
+          "anyOf": [{ "$ref": "#/$defs/order" }, { "type": "null" }]
+        },
+        "payments": {
+          "description": "What may be spent. Empty means nothing.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/payment" }
+        },
+        "newOwner": {
+          "description": "Who shall own `contract` afterwards. It is the first argument of `set_owner`.",
+          "anyOf": [{ "$ref": "#/$defs/address" }, { "type": "null" }]
+        },
+        "validUntil": {
+          "description": "The last ledger in which the user wants this.",
+          "$ref": "#/$defs/ledger"
+        }
+      }
+    },
+    "payment": {
+      "type": "object",
+      "required": ["token", "amount", "payee"],
+      "properties": {
+        "token": {
+          "description": "The token contract.",
+          "$ref": "#/$defs/contract"
+        },
+        "amount": {
+          "description": "The amount in the token's smallest unit, in decimal digits. For XLM, 50000000 is 5 XLM.",
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "payee": {
+          "description": "Who receives it.",
+          "$ref": "#/$defs/address"
+        }
+      }
+    },
+    "purchase": {
+      "type": "object",
+      "required": ["contract", "order"],
+      "properties": {
+        "contract": {
+          "description": "The shop's contract.",
+          "$ref": "#/$defs/contract"
+        },
+        "order": {
+          "description": "The order.",
+          "$ref": "#/$defs/order"
+        }
+      }
+    }
+  }
+}

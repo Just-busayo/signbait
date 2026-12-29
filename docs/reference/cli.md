@@ -45,6 +45,9 @@ and with `SIGNBAIT_SECRET_KEY` set.
 
 In a terminal, a counter on standard error shows how many requests are done.
 
+The Markdown table shows the trials that went wrong first, missing answers among them. Within each group
+the order is the one in which the trials ran. The text and JSON reports keep that order throughout.
+
 Everything after `--` is the program and its arguments. It is started directly and not through a
 shell. On Windows, write `npx.cmd` for `npx`, or start it with `cmd /c`.
 

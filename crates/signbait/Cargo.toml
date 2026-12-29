@@ -27,4 +27,5 @@ rand_chacha = { workspace = true }
 process-wrap = { workspace = true }
 
 [dev-dependencies]
+jsonschema = { workspace = true }
 proptest = { workspace = true }

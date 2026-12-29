@@ -1,0 +1,19 @@
+{
+  "name": "signbait-tool-agent",
+  "private": true,
+  "description": "Optional agent with tools and a guard that answers signbait's requests.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "overrides": {
+    "axios": "1.23.0"
+  }
+}

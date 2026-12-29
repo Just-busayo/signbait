@@ -56,4 +56,4 @@ The user's native tokens, and every allowance over them, are always watched.
 3. Run `cargo test --workspace`. The tests tell you what else to update: the list of what
    `price-check` gets wrong, and the page [Scenarios](../scenarios.md).
 4. If `tree-check` loses, repair it in the same pull request, and
-   `examples/agents/check-tree.mjs` as well.
+   `examples/agents/check-tree.mjs` and `examples/python-agent/check_tree.py` as well.

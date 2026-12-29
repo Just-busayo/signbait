@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
 - A `generate` command to test a signer against generated requests.
+- For signers that return signed entries, every report says how many of them could not be read or had no valid
+  signature, and marks a bait that was held only for that reason. The outcome, the score and the exit code stay
+  the same. `Trial` has a new field, `useless`, so code that builds one has to add it
+  ([#47](https://github.com/standing-order-labs/signbait/issues/47)).
 
 ## 0.1.1 - 2026-12-24
 

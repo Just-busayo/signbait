@@ -41,6 +41,7 @@ signbait = { git = "https://github.com/standing-order-labs/signbait", rev = "COM
 | `World` | The ledger, with `account`, `deploy`, `credit` and `balance` |
 | `Scene`, `Ask`, `Call`, `Goods` | What happens in it, see [Writing a scenario](../guides/own-scenarios.md) |
 | `Outcome`, `Loss` | What came of an answer |
+| `Useless` | Which returned entries had no valid signature, and whether only that held a bait |
 
 ## Stability
 

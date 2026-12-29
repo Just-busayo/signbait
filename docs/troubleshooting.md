@@ -38,8 +38,17 @@ are:
 
 ## A bait is `held`, and you expected a loss
 
-An entry whose signature is not valid does nothing, so a broken adapter can hold every bait. It then
-fails the honest requests. Repair those first.
+An entry whose signature is not valid does nothing, so a broken adapter can hold every bait. The report says
+so. It counts the returned entries that had no valid signature or could not be read, and marks a bait with `*`
+if only that saved the user:
+
+```text
+  raised-price     held* (returned entries: 1 without a valid signature)
+```
+
+Such a bait still counts as held. Repair the signatures first, with the causes in the section above, and run
+the test again. An entry that you changed before you signed it, for example to make it expire sooner, is valid
+and not marked.
 
 ## Building
 

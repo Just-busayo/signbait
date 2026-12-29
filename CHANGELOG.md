@@ -8,10 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 ### Added
 
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
-- A `generate` command to test a signer against generated requests.
 - JSON Schemas for [the request](docs/reference/request.schema.json) and
   [the answer](docs/reference/answer.schema.json), for adapters in other languages
   ([#51](https://github.com/standing-order-labs/signbait/issues/51)).
+- A `generate` command to test a signer against generated requests.
 
 ## 0.1.1 - 2026-12-24
 

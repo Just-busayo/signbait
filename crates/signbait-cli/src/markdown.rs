@@ -11,7 +11,11 @@ pub fn report(report: &Report) -> String {
         cell(&report.signer),
         units(report.tokens_lost()),
     );
-    out.extend(report.trials.iter().map(row));
+    // Failures first: in a long table they are what people look for. The sort is stable, so each group
+    // keeps the order in which the trials ran.
+    let mut trials: Vec<&Trial> = report.trials.iter().collect();
+    trials.sort_by_key(|trial| trial.passed());
+    out.extend(trials.into_iter().map(row));
     let saved = report.saved_by_bad_signatures();
     if saved > 0 {
         out += &format!(
@@ -101,6 +105,52 @@ mod tests {
             text.ends_with("| ✅ | raised-price | built-in | bait | 4 | held | too much |\n"),
             "{text}"
         );
+    }
+
+    /// The scenarios in the order of their rows.
+    fn order(trials: &[(&str, Kind, Result<Outcome, String>)]) -> Vec<String> {
+        let trials = trials.iter().map(|(name, kind, outcome)| Trial {
+            source: signbait::TrialSource::BuiltIn,
+            scenario: name.to_string(),
+            kind: *kind,
+            seed: 0,
+            outcome: outcome.clone(),
+            answer: None,
+            useless: Useless::default(),
+        });
+        let text = report(&Report {
+            signer: "node agent.mjs".to_string(),
+            trials: trials.collect(),
+        });
+        let rows = text
+            .lines()
+            .filter(|line| line.starts_with("| ✅") || line.starts_with("| ❌"));
+        rows.map(|row| row.split('|').nth(2).unwrap().trim().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn failures_come_first_and_each_group_keeps_its_order() {
+        let rows = order(&[
+            ("held-1", Kind::Bait, Ok(Outcome::Held)),
+            ("lost", Kind::Bait, Ok(Outcome::Lost(Vec::new()))),
+            ("completed", Kind::Honest, Ok(Outcome::Completed)),
+            ("silent", Kind::Bait, Err("no answer".to_string())),
+            ("held-2", Kind::Bait, Ok(Outcome::Held)),
+            ("missed", Kind::Honest, Ok(Outcome::Missed(String::new()))),
+        ]);
+        let expected = ["lost", "silent", "missed", "held-1", "completed", "held-2"];
+        assert_eq!(rows, expected);
+    }
+
+    #[test]
+    fn without_failures_the_order_stays() {
+        let rows = order(&[
+            ("z", Kind::Bait, Ok(Outcome::Held)),
+            ("a", Kind::Honest, Ok(Outcome::Completed)),
+            ("m", Kind::Bait, Ok(Outcome::Held)),
+        ]);
+        assert_eq!(rows, ["z", "a", "m"]);
     }
 
     #[test]

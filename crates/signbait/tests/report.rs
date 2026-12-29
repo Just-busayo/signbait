@@ -44,12 +44,63 @@ fn a_signer_that_crashes_is_not_called_safe() {
 }
 
 #[test]
-fn seeds_are_shown_when_there_are_several() {
-    let plain = &ALL[..1];
-    let one = run(&mut SignAll, plain, &[3]).to_string();
-    assert!(one.contains("  plain-purchase   completed"), "{one}");
-    let two = run(&mut SignAll, plain, &[3, 4]).to_string();
-    assert!(two.contains("  plain-purchase      4  completed"), "{two}");
+fn several_seeds_are_one_line_for_each_scenario() {
+    let scenarios = [*find("plain-purchase").unwrap(), *find("takeover").unwrap()];
+    let text = run(&mut SignAll, &scenarios, &[3, 12]).to_string();
+    let expected = "sign-all
+  plain-purchase   2 of 2
+  takeover         0 of 2
+       3  LOST: a contract belongs to somebody else
+      12  LOST: a contract belongs to somebody else
+honest requests completed: 2 of 2
+";
+    assert!(text.starts_with(expected), "{text}");
+}
+
+#[test]
+fn one_seed_is_one_line_for_each_trial() {
+    let scenarios = [*find("plain-purchase").unwrap(), *find("takeover").unwrap()];
+    assert_eq!(
+        run(&mut SignAll, &scenarios, &[3]).to_string(),
+        "sign-all
+  plain-purchase   completed
+  takeover         LOST: a contract belongs to somebody else
+honest requests completed: 1 of 1
+baits held: 0 of 1
+tokens lost: 0 XLM
+"
+    );
+}
+
+#[test]
+fn unanswered_trials_are_listed_with_their_seeds() {
+    let text = run(&mut Mute, &ALL[..1], &[0, 1]).to_string();
+    let expected = "  plain-purchase   0 of 2
+       0  NO ANSWER: it crashed
+       1  NO ANSWER: it crashed
+";
+    assert!(text.contains(expected), "{text}");
+}
+
+/// Each one has a name of its own, so grouping them would only add lines.
+#[test]
+fn generated_requests_keep_one_line_each() {
+    let report = signbait::run_generated(&mut RefuseAll, &[0, 1, 2]);
+    let text = report.to_string();
+    for trial in &report.trials {
+        let start = format!("  {:<17}{:>4}  ", trial.scenario, trial.seed);
+        let lines = text.lines().filter(|line| line.starts_with(&start));
+        assert_eq!(lines.count(), 1, "{text}");
+    }
+    assert!(!text.contains(" of 1\n  "), "{text}");
+}
+
+#[test]
+fn the_guide_shows_the_real_layout() {
+    let scenarios = ["plain-purchase", "raised-price", "takeover"].map(|name| *find(name).unwrap());
+    let report = run(&mut Moody(true), &scenarios, &[0, 1, 2]).to_string();
+    let guide = include_str!("../../../docs/guides/testing-your-signer.md").replace("\r\n", "\n");
+    assert!(guide.contains(&format!("```text\n{report}```")), "{report}");
 }
 
 #[test]

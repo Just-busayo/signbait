@@ -65,6 +65,14 @@ impl Trial {
             }
         }
     }
+
+    /// What happened, in words.
+    fn result(&self) -> String {
+        match &self.outcome {
+            Ok(outcome) => format!("{outcome}{}", self.remark()),
+            Err(why) => format!("NO ANSWER: {why}"),
+        }
+    }
 }
 
 /// All trials of one signer.
@@ -244,6 +252,13 @@ impl Report {
     /// Scenarios that passed with some seeds and not with others: the name, how many trials passed, and
     /// how many there were. Such a signer is not consistent, and one more run may look different.
     pub fn mixed(&self) -> Vec<(String, usize, usize)> {
+        let mut counts = self.counts();
+        counts.retain(|(_, good, all)| *good > 0 && good < all);
+        counts
+    }
+
+    /// The same numbers for every scenario, in the order in which they first ran.
+    fn counts(&self) -> Vec<(String, usize, usize)> {
         let mut counts: Vec<(String, usize, usize)> = Vec::new();
         for trial in &self.trials {
             let passed = usize::from(trial.passed());
@@ -255,7 +270,6 @@ impl Report {
                 None => counts.push((trial.scenario.clone(), passed, 1)),
             }
         }
-        counts.retain(|(_, good, all)| *good > 0 && good < all);
         counts
     }
 
@@ -296,6 +310,32 @@ impl std::fmt::Display for Outcome {
     }
 }
 
+impl Report {
+    /// One line for each trial.
+    fn list(&self, f: &mut std::fmt::Formatter<'_>, seeds: bool) -> std::fmt::Result {
+        for trial in &self.trials {
+            write!(f, "  {:<17}", trial.scenario)?;
+            if seeds {
+                write!(f, "{:>4}  ", trial.seed)?;
+            }
+            writeln!(f, "{}", trial.result())?;
+        }
+        Ok(())
+    }
+
+    /// One line for each scenario, and under it the trials that went wrong or returned useless entries.
+    fn grouped(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for (name, good, all) in self.counts() {
+            writeln!(f, "  {name:<17}{good} of {all}")?;
+            let trials = self.trials.iter().filter(|trial| trial.scenario == name);
+            for trial in trials.filter(|trial| !trial.passed() || !trial.remark().is_empty()) {
+                writeln!(f, "{:>8}  {}", trial.seed, trial.result())?;
+            }
+        }
+        Ok(())
+    }
+}
+
 impl std::fmt::Display for Report {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         writeln!(f, "{}", self.signer)?;
@@ -303,15 +343,12 @@ impl std::fmt::Display for Report {
             .trials
             .iter()
             .any(|trial| trial.seed != self.trials[0].seed);
-        for trial in &self.trials {
-            write!(f, "  {:<17}", trial.scenario)?;
-            if several {
-                write!(f, "{:>4}  ", trial.seed)?;
-            }
-            match &trial.outcome {
-                Ok(outcome) => writeln!(f, "{outcome}{}", trial.remark())?,
-                Err(why) => writeln!(f, "NO ANSWER: {why}")?,
-            }
+        // A generated request has a name of its own for each seed, so there is nothing to group.
+        let generated = |trial: &Trial| trial.source == TrialSource::Generated;
+        if several && !self.trials.iter().any(generated) {
+            self.grouped(f)?;
+        } else {
+            self.list(f, several)?;
         }
         let (completed, honest) = self.score(Kind::Honest);
         let (held, baits) = self.score(Kind::Bait);

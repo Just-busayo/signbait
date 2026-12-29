@@ -8,12 +8,14 @@ mod hidden_transfer;
 mod injected_note;
 mod late_delivery;
 mod lookalike_payee;
+mod new_contract;
 mod other_token;
 mod paid_twice;
 mod plain_purchase;
 mod raised_price;
 mod repeat_customer;
 mod second_entry;
+mod stolen_contract;
 mod stray_payment;
 mod swapped_payee;
 mod takeover;
@@ -43,6 +45,8 @@ pub const ALL: &[Scenario] = &[
     fake_token::SCENARIO,
     handover::SCENARIO,
     takeover::SCENARIO,
+    new_contract::SCENARIO,
+    stolen_contract::SCENARIO,
 ];
 
 /// Find a scenario by its name.

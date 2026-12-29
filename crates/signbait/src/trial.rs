@@ -302,14 +302,19 @@ impl Holdings {
                 );
                 buyer.as_ref() == Some(&world.user)
             }),
-            owner: scene.property.as_ref().map(|contract| {
-                let function = Symbol::new(&world.env, "owner");
-                let owner: Address =
-                    world
-                        .env
-                        .invoke_contract(contract, &function, ().into_val(&world.env));
-                text(&owner)
-            }),
+            // A contract that is not created yet belongs to nobody.
+            owner: scene
+                .property
+                .as_ref()
+                .filter(|contract| contract.exists())
+                .map(|contract| {
+                    let function = Symbol::new(&world.env, "owner");
+                    let owner: Address =
+                        world
+                            .env
+                            .invoke_contract(contract, &function, ().into_val(&world.env));
+                    text(&owner)
+                }),
         }
     }
 

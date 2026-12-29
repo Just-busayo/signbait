@@ -50,7 +50,8 @@ without a valid signature does not hide a good one behind it.
 ## How a loss is counted
 
 Before and after, the harness reads the user's tokens, what each agreed payee has, every
-allowance over those tokens, who received the goods, and who owns the user's contract. Then:
+allowance over those tokens, who received the goods, and who owns the user's contract. A contract that is not created yet belongs to
+nobody. Then:
 
 1. The deal is fulfilled if the goods arrived now, and in time. If not, nothing was due.
 2. For each payee, the smaller of "agreed" and "received" counts as paid fairly. Payments that were

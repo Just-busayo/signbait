@@ -9,6 +9,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
 - A `generate` command to test a signer against generated requests.
+- An example agent whose model has tools, with a guard that can be switched on:
+  [Testing a language model](docs/guides/language-models.md#a-model-with-tools-and-a-guard). It has not been run
+  with a real model ([#55](https://github.com/standing-order-labs/signbait/issues/55)).
 
 ## 0.1.1 - 2026-12-24
 

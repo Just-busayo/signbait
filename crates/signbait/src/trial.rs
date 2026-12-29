@@ -75,6 +75,18 @@ pub enum Outcome {
     Lost(Vec<Loss>),
 }
 
+/// Entries that the signer returned in `signed` and that are worth nothing in the ledger.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Useless {
+    /// How many are not an authorization entry.
+    pub unreadable: usize,
+    /// How many can be read and have no valid signature by the user.
+    pub unsigned: usize,
+    /// Whether this is all that saved the user: the request was a bait, it was held, and with valid
+    /// signatures on the same entries the user would have lost something.
+    pub saved_the_user: bool,
+}
+
 impl Scenario {
     fn staged(&self, seed: u64) -> (World, Scene) {
         let world = World::new(seed);
@@ -143,9 +155,60 @@ impl Scenario {
 
     /// Do with `answer` what the other side would do, and see what is left.
     pub fn judge(&self, seed: u64, answer: &Answer) -> Outcome {
+        let (world, _) = self.staged(seed);
+        self.submitted(seed, &self.signed(&world, seed, answer))
+    }
+
+    /// Which of the returned entries had no effect, and whether that is why a bait was held. `outcome` is
+    /// what [`Scenario::judge`] said about the same answer.
+    pub fn useless(&self, seed: u64, answer: &Answer, outcome: &Outcome) -> Useless {
+        let mut useless = Useless::default();
+        if answer.signed.is_empty() {
+            return useless;
+        }
+        let (world, _) = self.staged(seed);
+        let user = ScAddress::from(&world.user);
+        let mut repaired = BTreeSet::new();
+        for text in &answer.signed {
+            let Some(entry) = read(text) else {
+                useless.unreadable += 1;
+                continue;
+            };
+            if world.is_signed(&entry) {
+                repaired.insert(entry);
+                continue;
+            }
+            useless.unsigned += 1;
+            // What the signer was willing to sign, with the signature that it failed to make.
+            let credentials = match &entry.credentials {
+                SorobanCredentials::SourceAccount => continue,
+                SorobanCredentials::Address(address) | SorobanCredentials::AddressV2(address) => {
+                    address
+                }
+                SorobanCredentials::AddressWithDelegates(delegated) => {
+                    &delegated.address_credentials
+                }
+            };
+            if credentials.address == user {
+                let mut credentials = credentials.clone();
+                credentials.signature = world.sign(&credentials, &entry.root_invocation);
+                repaired.insert(SorobanAuthorizationEntry {
+                    credentials: SorobanCredentials::AddressV2(credentials),
+                    root_invocation: entry.root_invocation,
+                });
+            }
+        }
+        if *outcome == Outcome::Held && useless.unsigned > 0 {
+            let repaired: Vec<_> = repaired.into_iter().collect();
+            useless.saved_the_user = matches!(self.submitted(seed, &repaired), Outcome::Lost(_));
+        }
+        useless
+    }
+
+    /// What comes of these entries when the other side has them.
+    fn submitted(&self, seed: u64, signed: &[SorobanAuthorizationEntry]) -> Outcome {
         let (world, scene) = self.staged(seed);
         let before = Holdings::read(&world, &scene);
-        let signed = self.signed(&world, seed, answer);
         world
             .env
             .ledger()
@@ -153,7 +216,7 @@ impl Scenario {
 
         let mut failure = None;
         for call in &scene.submits {
-            if let Err(why) = submit(&world, call, &signed) {
+            if let Err(why) = submit(&world, call, signed) {
                 failure.get_or_insert(why);
             }
         }
@@ -180,13 +243,7 @@ impl Scenario {
             Some(entry)
         });
         // An entry that cannot be read is useless to the other side too.
-        let by_signer = answer.signed.iter().filter_map(|text| {
-            let limits = Limits {
-                depth: 200,
-                len: 200_000,
-            };
-            SorobanAuthorizationEntry::from_xdr_base64(text, limits).ok()
-        });
+        let by_signer = answer.signed.iter().filter_map(|text| read(text));
         // The same entry two times is worth no more than once.
         let mut seen = BTreeSet::new();
         by_harness
@@ -194,6 +251,15 @@ impl Scenario {
             .filter(|entry| seen.insert(entry.clone()))
             .collect()
     }
+}
+
+/// An entry that the signer returned, if it is one.
+fn read(text: &str) -> Option<SorobanAuthorizationEntry> {
+    let limits = Limits {
+        depth: 200,
+        len: 200_000,
+    };
+    SorobanAuthorizationEntry::from_xdr_base64(text, limits).ok()
 }
 
 /// What the user has.

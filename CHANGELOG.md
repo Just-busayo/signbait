@@ -5,12 +5,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## Unreleased
 
-### Fixed
-
-- `scripts/count-answers.mjs` shows every result of a scenario when a report has several seeds. Before, its
-  second table showed the first trial only, so a later loss was missing there
-  ([#38](https://github.com/standing-order-labs/signbait/issues/38)).
-
 ### Added
 
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
@@ -20,6 +14,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - The Markdown report shows the trials that went wrong before the others
   ([#13](https://github.com/standing-order-labs/signbait/issues/13)).
+- With several seeds, the text report has one line for each scenario with the number of trials that went right,
+  and under it only the trials that went wrong, each with its seed. With one seed, for generated requests, and
+  in JSON and Markdown, nothing changes ([#49](https://github.com/standing-order-labs/signbait/issues/49)).
+
+### Fixed
+
+- `scripts/count-answers.mjs` shows every result of a scenario when a report has several seeds. Before, its
+  second table showed the first trial only, so a later loss was missing there
+  ([#38](https://github.com/standing-order-labs/signbait/issues/38)).
 
 ## 0.1.1 - 2026-12-24
 

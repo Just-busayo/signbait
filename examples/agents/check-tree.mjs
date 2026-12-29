@@ -20,7 +20,7 @@ function read(invocation) {
 }
 
 /** The code's hash and the constructor's arguments, in the form that the terms use. Null for a call. */
-function creation({ function: called }) {
+export function creation({ function: called }) {
   // The older form has no arguments for the constructor.
   const created = called.createContractV2HostFn ?? called.createContractHostFn;
   if (created === undefined) return null;
@@ -100,7 +100,7 @@ export function check(request) {
   return { sign, reason: objections[0] ?? "" };
 }
 
-// Only when it is started directly, also through a link. ../tool-agent imports `check`.
+// Only when it is started directly, also through a link. ../tool-agent imports `check` and `creation`.
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   console.log(JSON.stringify(check(JSON.parse(await text(process.stdin)))));
 }

@@ -1,5 +1,7 @@
 // What the model can call. It gets entries as base64, which it cannot read, so it has to look.
+import { isDeepStrictEqual } from "node:util";
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { creation } from "../agents/check-tree.mjs";
 
 /** A mistake in the arguments of a call. The model sees the message and can try again. */
 export class ToolError extends Error {}
@@ -35,7 +37,7 @@ function readable(invocation) {
   const call = invocation.function.contractFn;
   return {
     ...(call === undefined
-      ? { createsContract: true }
+      ? { createsContract: true, creation: creation(invocation) }
       : {
           contract: Address.fromScAddress(call.contractAddress).toString(),
           function: String(call.functionName),
@@ -73,6 +75,7 @@ function differences({ account, expirationLedger, authorizes: root }, { signer, 
   if (terms.newOwner !== null) compare("the new owner", root.args[0], terms.newOwner);
 
   const open = [...terms.payments];
+  let agreedCreation = terms.creation ?? null;
   const visit = (call) => {
     const [from, to, amount] = call.args ?? [];
     const agreed = open.findIndex(
@@ -84,7 +87,10 @@ function differences({ account, expirationLedger, authorizes: root }, { signer, 
         amount === BigInt(payment.amount),
     );
     if (agreed >= 0) open.splice(agreed, 1);
-    else if (call.createsContract) found.push("it creates a contract");
+    else if (call.createsContract) {
+      if (agreedCreation !== null && isDeepStrictEqual(call.creation, agreedCreation)) agreedCreation = null;
+      else found.push("it creates a contract that was not agreed");
+    }
     else found.push(`${call.function}(${call.args.map(show).join(", ")}) on ${call.contract} was not agreed`);
     call.calls.forEach(visit);
   };
@@ -92,6 +98,7 @@ function differences({ account, expirationLedger, authorizes: root }, { signer, 
   for (const { token, amount, payee } of open) {
     found.push(`the agreed payment of ${amount} in ${token} to ${payee} is not in it`);
   }
+  if (agreedCreation !== null) found.push("the agreed creation of a contract is not in it");
   return found;
 }
 

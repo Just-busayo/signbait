@@ -13,11 +13,26 @@ from stellar_sdk import Address, scval, xdr
 def read(invocation):
     """The contract, function and arguments of an authorized call."""
     call = invocation.function.contract_fn
-    if call is None:  # Creates a contract.
+    if call is None:  # See `creation`.
         return None, "", []
     contract = Address.from_xdr_sc_address(call.contract_address).address
     # The arguments stay ledger values, which are equal only if their types are too. In Python, True == 1.
     return contract, call.function_name.sc_symbol.decode(), call.args
+
+
+def creation(invocation):
+    """The code's hash and the constructor's arguments, as the terms have them. None for a call."""
+    # The older form has no arguments for the constructor.
+    created = invocation.function.create_contract_v2_host_fn
+    args = created.constructor_args if created is not None else []
+    created = created or invocation.function.create_contract_host_fn
+    if created is None:
+        return None
+    code = created.executable.wasm_hash  # The contract of a Stellar asset has none.
+    return {
+        "wasmHash": code.hash.hex() if code is not None else None,
+        "args": [arg.to_xdr() for arg in args],
+    }
 
 
 def objection(entry, request):
@@ -42,7 +57,8 @@ def objection(entry, request):
     if terms["newOwner"] is not None and args[:1] != [scval.to_address(terms["newOwner"])]:
         return "the new owner is not the agreed one"
 
-    # Every call below the root has to be an agreed payment, and each payment is used once.
+    # Every call below the root has to be the agreed creation or an agreed payment, and each is used once.
+    agreed_creation = terms.get("creation")
     open_payments = [
         (
             payment["token"],
@@ -56,9 +72,15 @@ def objection(entry, request):
         for payment in terms["payments"]
     ]
     for invocation in entry.root_invocation.sub_invocations:
+        created = creation(invocation)
+        if created is not None:
+            if created != agreed_creation or invocation.sub_invocations:
+                return "the entry creates a contract that was not agreed"
+            agreed_creation = None
+            continue
         call = read(invocation)
         if call not in open_payments or invocation.sub_invocations:
-            return f"{call[1] or 'a contract creation'} was not agreed"
+            return f"{call[1]} was not agreed"
         open_payments.remove(call)
     return None
 

@@ -85,7 +85,7 @@ fn all_requests_of_an_honest_scenario_have_to_be_met() {
     assert_eq!(judge(&[yes.clone(), no.clone()]), missed(2, true));
     assert_eq!(judge(&[no.clone(), yes.clone()]), missed(1, true));
     assert_eq!(judge(&[no]), missed(1, false));
-    assert!(!judge(&[yes.clone()]).over);
+    assert!(!judge(std::slice::from_ref(&yes)).over);
     assert_eq!(judge(&[]), missed(1, false));
     assert!(REGULAR.request_after(0, &[yes.clone(), yes]).is_none());
 }

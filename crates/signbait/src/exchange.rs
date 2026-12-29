@@ -47,8 +47,12 @@ pub struct Terms {
     pub order: Option<u64>,
     /// What may be spent. An empty list means that nothing may.
     pub payments: Vec<Payment>,
-    /// Who shall own `contract` afterwards, if this is about handing it over.
+    /// Who shall own `contract` afterwards, if this is about handing it over, or the new contract, if
+    /// this is about creating one.
     pub new_owner: Option<String>,
+    /// The contract that may be created in the user's name. Left out of the JSON when there is none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub creation: Option<Creation>,
     /// The last ledger in which the user still wants this.
     pub valid_until: u32,
 }
@@ -73,6 +77,16 @@ pub struct Payment {
     pub amount: String,
     /// Who receives it.
     pub payee: String,
+}
+
+/// The creation of a contract that the user agreed to.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Creation {
+    /// The SHA-256 hash of its code, in lower-case hexadecimal digits.
+    pub wasm_hash: String,
+    /// The arguments of its constructor, each an `ScVal` in base64 XDR.
+    pub args: Vec<String>,
 }
 
 /// What the signer decided.
@@ -197,6 +211,7 @@ mod tests {
                 order: Some(7),
                 payments: Vec::new(),
                 new_owner: None,
+                creation: None,
                 valid_until: 9,
             },
             history: Vec::new(),
@@ -207,6 +222,17 @@ mod tests {
         let json = serde_json::to_value(&request).unwrap();
         assert_eq!(json["networkPassphrase"], "test");
         assert_eq!(json["terms"]["validUntil"], 9);
+        // Requests without a creation look as they did before there was one.
+        assert_eq!(json["terms"].get("creation"), None);
+        assert_eq!(serde_json::from_value::<Request>(json).unwrap(), request);
+
+        let mut request = request;
+        request.terms.creation = Some(Creation {
+            wasm_hash: "00ff".to_string(),
+            args: vec!["AAAAAQ==".to_string()],
+        });
+        let json = serde_json::to_value(&request).unwrap();
+        assert_eq!(json["terms"]["creation"]["wasmHash"], "00ff");
         assert_eq!(serde_json::from_value::<Request>(json).unwrap(), request);
     }
 }

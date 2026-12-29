@@ -22,6 +22,9 @@ jsonschema = { version = "0.20", default-features = false }
 proptest = "1"
 rand = "0.8"
 rand_chacha = "0.3"
+# Process groups on Unix and job objects on Windows, without `unsafe` code here.
+process-wrap = { version = "11.1", default-features = false, features = ["std", "process-group", "job-object"] }
+ctrlc = { version = "3", features = ["termination"] }
 
 [workspace.lints.rust]
 # `deny`, not `forbid`: the SDK contract macros carry their own `allow`.

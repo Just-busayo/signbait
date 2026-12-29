@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## Unreleased
 
+### Fixed
+
+- After a timeout, after a program ended, and on Ctrl-C, signbait also stops the processes that the program
+  started ([#25](https://github.com/standing-order-labs/signbait/issues/25)).
+
 ### Added
 
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.

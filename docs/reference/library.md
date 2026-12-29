@@ -24,6 +24,9 @@ signbait = { git = "https://github.com/standing-order-labs/signbait", rev = "COM
 
 `Request::secret_key` holds the throwaway key for signers that sign for themselves.
 
+If your process ends early, for example on Ctrl-C, call `Program::stop_all` first. It stops every running
+`Program` with what it started.
+
 ## Reading an entry
 
 | Item | What it is |

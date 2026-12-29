@@ -31,6 +31,7 @@ The price is not an argument of `buy`. A signer finds it only in the transfer be
 | `Approve(spender, amount, until)` | An allowance until the ledger `until` |
 | `TakeOver(contract, owner)` | Calls `set_owner(owner)` on a contract that the buyer owns |
 | `SellAgain` | Nothing extra. This shop also sells an order that was delivered before |
+| `TransferLater(to, amount)` | Nothing extra on a buyer's first purchase, and a second transfer on each later one |
 
 No contract has an admin or can be upgraded.
 

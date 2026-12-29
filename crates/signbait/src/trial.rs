@@ -256,30 +256,49 @@ impl Scenario {
     }
 
     /// Like [`Scenario::useless`], with one answer for each request, as [`Scenario::judge_all`] takes them.
-    /// Each answer is repaired alone: the requests before it went as they really did.
     pub fn useless_all(&self, seed: u64, answers: &[Answer], outcome: &Outcome) -> Useless {
         let mut useless = Useless::default();
         if answers.iter().all(|answer| answer.signed.is_empty()) {
             return useless;
         }
-        let mut given = Vec::new();
-        for answer in answers {
-            let unsigned = useless.unsigned;
-            let entries = repaired(&World::new(seed), answer, &mut useless);
-            if *outcome == Outcome::Held && useless.unsigned > unsigned {
-                if let Some((world, scene)) = self.staged(seed, &given) {
-                    given.push(Signed { asked: 0, entries });
-                    let losses = Settled::after(&world, &scene, &given).losses;
-                    useless.saved_the_user |= !losses.is_empty();
-                    given.pop();
-                }
-            }
-            let Some(signed) = self.sign(seed, &given, answer) else {
-                break;
-            };
-            given.push(signed);
+        let world = World::new(seed);
+        let repaired: Vec<_> = answers
+            .iter()
+            .map(|answer| repaired(&world, answer, &mut useless))
+            .collect();
+        if *outcome == Outcome::Held && useless.unsigned > 0 {
+            useless.saved_the_user = self.loses_with(seed, answers, repaired);
         }
         useless
+    }
+
+    /// Whether the user loses something when `repaired` takes the place of what the signer returned.
+    ///
+    /// With valid signatures a later request can be another one than the signer saw. Nobody knows its answer
+    /// to that, so only the entries that it did return count.
+    fn loses_with(
+        &self,
+        seed: u64,
+        answers: &[Answer],
+        repaired: Vec<Vec<SorobanAuthorizationEntry>>,
+    ) -> bool {
+        let mut given = Vec::new();
+        for (answer, entries) in answers.iter().zip(repaired) {
+            let staged = self.staged(seed, &given);
+            let (Some((world, scene)), Some(mut signed)) =
+                (staged, self.sign(seed, &given, answer))
+            else {
+                return false;
+            };
+            if !answer.signed.is_empty() {
+                signed.entries = entries;
+            }
+            given.push(signed);
+            if !Settled::after(&world, &scene, &given).losses.is_empty() {
+                return true;
+            }
+        }
+        false
     }
 
     /// What was signed for each request. `None` if there were not as many requests.

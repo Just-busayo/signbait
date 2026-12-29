@@ -2,10 +2,10 @@
 //
 // The same rules as the built-in `tree-check`, written with the JavaScript SDK so that you can copy
 // them. They fit the deals that signbait describes. A real wallet needs terms of its own.
-import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { realpathSync } from "node:fs";
-import { text } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
+import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { text } from "node:stream/consumers";
 
 /** The contract, function and arguments of an authorized call, with addresses as text. */
 function read(invocation) {

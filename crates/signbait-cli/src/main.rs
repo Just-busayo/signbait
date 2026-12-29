@@ -2,6 +2,7 @@
 
 mod json;
 mod markdown;
+mod rejudge;
 
 use clap::{Parser, Subcommand, ValueEnum};
 use signbait::{
@@ -103,6 +104,17 @@ enum Command {
         #[arg(long, default_value_t = 0)]
         seed: u64,
         /// How to print the report.
+        #[arg(long, value_enum, default_value_t = Format::Text)]
+        format: Format,
+    },
+    /// Judge the answers in a JSON report again, without asking the program.
+    ///
+    /// Prints a new report, and on standard error the trials that came out differently. The exit code is
+    /// that of `run`, whether or not something differs.
+    Rejudge {
+        /// A report from `run`, `generate` or `judge` with `--format json`.
+        report: PathBuf,
+        /// How to print the new report.
         #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
     },
@@ -292,6 +304,23 @@ fn execute(command: Command) -> Result<Done, String> {
             let entries = scenario.request(seed).entries.len();
             let answer = Answer::parse(&input()?, entries).map_err(|error| error.to_string())?;
             Ok(format.done(&run(&mut Given(answer), &[*scenario], &[seed])))
+        }
+        Command::Rejudge { report, format } => {
+            let wrong = |why: String| format!("cannot judge {}: {why}", report.display());
+            let text = std::fs::read_to_string(&report).map_err(|why| wrong(why.to_string()))?;
+            let rejudge::Rejudged {
+                report,
+                differences,
+            } = rejudge::rejudge(&text).map_err(wrong)?;
+            let (count, all) = (differences.len(), report.trials.len());
+            eprintln!("trials that differ from the file: {count} of {all}");
+            for line in differences {
+                eprintln!("  {line}");
+            }
+            match report.unanswered() == all {
+                true => Err(format!("there was no usable answer at all\n{report}")),
+                false => Ok(format.done(&report)),
+            }
         }
         Command::Act { signer } => {
             let request: Request = serde_json::from_str(&input()?)

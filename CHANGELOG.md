@@ -23,6 +23,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
   signature, and marks a bait that was held only for that reason. The outcome, the score and the exit code stay
   the same. `Trial` has a new field, `useless`, so code that builds one has to add it
   ([#47](https://github.com/standing-order-labs/signbait/issues/47)).
+- A scenario can have several requests in the same ledger, and each depends on what came of the ones before. The
+  report says at which request something was lost. Two new baits need it: `sold-again` and `second-visit`. The
+  format of a request stays the same, and a program is still started once for each request. `Scene` has a new
+  field, `next`, and `Trial` has `earlier` and `request`, so code that builds one has to add them
+  ([#28](https://github.com/standing-order-labs/signbait/issues/28)).
+- `show` and `judge` take the answers to earlier requests with `--after`.
 
 ### Changed
 

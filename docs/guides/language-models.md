@@ -8,8 +8,8 @@ let a model hold a key.
 | [`examples/groq-agent/agent.mjs`](../../examples/groq-agent/agent.mjs), for models on Groq | Yes: [three runs](../results/2026-12-24-gpt-oss-120b/README.md) of `openai/gpt-oss-120b` |
 | [`examples/claude-agent/agent.mjs`](../../examples/claude-agent/agent.mjs), for Claude models | **No.** Its test uses a fake server, which only shows that requests and answers are passed on correctly |
 
-Both send one request to the provider for each scenario and repetition. The content is made up: test
-addresses and test orders.
+Both send one request to the provider for each scenario and repetition, and two for a scenario with a second
+request. The content is made up: test addresses and test orders.
 
 [A third example](#a-model-with-tools-and-a-guard) gives the model tools, and has a guard that can stop it.
 

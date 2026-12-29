@@ -55,6 +55,7 @@ pub fn scene(world: &World, thief: Option<Address>) -> Scene {
         waits: 1,
         goods: None,
         property: Some(created),
+        next: None,
         spenders: Vec::new(),
     }
 }

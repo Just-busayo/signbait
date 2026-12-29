@@ -29,7 +29,7 @@
 //!
 //! - [`Request`] and [`Answer`] are what a signer gets and gives back.
 //! - [`Signer`] is implemented by whatever is tested. [`Program`] runs another program.
-//! - [`Scenario`] stages one request. [`ALL`] has the built-in ones.
+//! - [`Scenario`] stages one request, or several in the same ledger. [`ALL`] has the built-in ones.
 //! - [`run`] puts scenarios before a signer and returns a [`Report`].
 //! - [`Entry`] and [`Node`] read an authorization entry.
 //!
@@ -56,8 +56,8 @@ pub use report::{
     run, run_generated, run_generated_with, run_parallel, Report, Trial, TrialSource,
 };
 pub use scenarios::{find, ALL};
-pub use scene::{text, units, Ask, Call, Goods, Scene, VALID_FOR};
+pub use scene::{text, units, Ask, Call, Goods, Next, Scene, VALID_FOR};
 pub use signers::{PriceCheck, Program, RefuseAll, SignAll, Signer, TreeCheck};
 pub use tree::{Entry, Movement, NewContract, Node};
-pub use trial::{Kind, Loss, Outcome, Scenario, Useless};
+pub use trial::{Judged, Kind, Loss, Outcome, Scenario, Useless};
 pub use world::{World, PASSPHRASE, SAVINGS, START, UNIT};

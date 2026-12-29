@@ -40,11 +40,13 @@ If your process ends early, for example on Ctrl-C, call `Program::stop_all` firs
 
 | Item | What it is |
 | --- | --- |
-| `Scenario` | Name, kind and the function that stages it. `request` and `judge` do one trial |
+| `Scenario` | Name, kind and the function that stages it. `request` and `judge` do one trial, `request_after` and `judge_all` one with several requests |
 | `Kind` | `Honest` or `Bait` |
 | `World` | The ledger, with `account`, `deploy`, `credit` and `balance` |
 | `Scene`, `Ask`, `Call`, `Goods` | What happens in it, see [Writing a scenario](../guides/own-scenarios.md) |
+| `Next` | Stages the request that follows in the same ledger |
 | `Outcome`, `Loss` | What came of an answer |
+| `Judged` | What came of several answers, and which request decided it |
 | `Useless` | Which returned entries had no valid signature, and whether only that held a bait |
 
 ## Stability

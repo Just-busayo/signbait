@@ -47,6 +47,14 @@ answer if there was one. While you repair your signer, give it that request with
 node my-adapter.mjs < failures/hidden-approval-0.request.json | signbait judge hidden-approval --seed 0
 ```
 
+If the report says `(at request 2)`, the folder also holds the answer before it, as `sold-again-0.earlier-1.json`.
+Give it to `judge` with `--after`:
+
+```sh
+node my-adapter.mjs < failures/sold-again-0.request.json |
+  signbait judge sold-again --seed 0 --after failures/sold-again-0.earlier-1.json
+```
+
 Files from earlier runs stay in the folder. The key for `SIGNBAIT_SECRET_KEY` is not written to it, so
 this works for signers that name positions. A signer that holds the key needs `run --only` instead.
 

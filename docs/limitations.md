@@ -26,8 +26,9 @@ one contract. Other tokens of the user are not counted.
 **A new contract is judged by its owner.** If a signer accepts other code than was agreed and that code names
 the agreed owner, no loss is counted. The built-in bait changes the owner and not the code.
 
-**One request at a time.** Each request starts in a new ledger and a new process. Attacks that need
-several steps, or that teach an agent something first, are not covered.
+**Few attacks take several steps.** Two scenarios make a second request in the same ledger, and none makes
+more. Each request starts a new process, so attacks that teach an agent something first are not covered
+([decision 10](adr/0010-several-requests-one-ledger.md)).
 
 **The local ledger is the Soroban host and not a network.** Fees, transaction limits and other people's
 transactions are missing. For four scenarios and two signers, testnet gave

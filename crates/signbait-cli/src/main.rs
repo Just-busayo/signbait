@@ -38,6 +38,10 @@ enum Command {
         /// Decides the addresses in the request.
         #[arg(long, default_value_t = 0)]
         seed: u64,
+        /// The answer to an earlier request of this scenario, to see the one that follows. Repeat it for
+        /// each earlier request, in order.
+        #[arg(long, value_name = "FILE")]
+        after: Vec<PathBuf>,
     },
     /// Test a program. It gets each request on standard input and prints its answer as JSON.
     ///
@@ -102,6 +106,9 @@ enum Command {
         /// The seed that was given to `show`.
         #[arg(long, default_value_t = 0)]
         seed: u64,
+        /// The earlier answers that were given to `show`, in the same order.
+        #[arg(long, value_name = "FILE")]
+        after: Vec<PathBuf>,
         /// How to print the report.
         #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
@@ -146,8 +153,8 @@ impl Baseline {
     }
 }
 
-/// A signer whose only answer is already known.
-struct Given(Answer);
+/// A signer whose answers are already known, one for each request.
+struct Given(std::vec::IntoIter<Answer>);
 
 impl Signer for Given {
     fn name(&self) -> String {
@@ -155,7 +162,10 @@ impl Signer for Given {
     }
 
     fn answer(&mut self, _request: &Request) -> Result<Answer, BadAnswer> {
-        Ok(self.0.clone())
+        // Without this answer the result is not known, and must not look like a bait that was held.
+        let another =
+            "this scenario has another request. Give the answers so far to `show` with `--after`";
+        self.0.next().ok_or_else(|| BadAnswer(another.to_string()))
     }
 }
 
@@ -298,12 +308,15 @@ fn execute(command: Command) -> Result<Done, String> {
         Command::Judge {
             scenario,
             seed,
+            after,
             format,
         } => {
             let scenario = by_name(&scenario)?;
-            let entries = scenario.request(seed).entries.len();
-            let answer = Answer::parse(&input()?, entries).map_err(|error| error.to_string())?;
-            Ok(format.done(&run(&mut Given(answer), &[*scenario], &[seed])))
+            let mut answers = earlier(scenario, seed, &after)?;
+            let entries = following(scenario, seed, &answers)?.entries.len();
+            answers.push(Answer::parse(&input()?, entries).map_err(|error| error.to_string())?);
+            let mut given = Given(answers.into_iter());
+            Ok(format.done(&run(&mut given, &[*scenario], &[seed])))
         }
         Command::Act { signer } => {
             let request: Request = serde_json::from_str(&input()?)
@@ -316,8 +329,13 @@ fn execute(command: Command) -> Result<Done, String> {
                 .map(|json| fine(json + "\n"))
                 .map_err(|error| error.to_string())
         }
-        Command::Show { scenario, seed } => {
-            let request = by_name(&scenario)?.request(seed);
+        Command::Show {
+            scenario,
+            seed,
+            after,
+        } => {
+            let scenario = by_name(&scenario)?;
+            let request = following(scenario, seed, &earlier(scenario, seed, &after)?)?;
             serde_json::to_string_pretty(&request)
                 .map(|json| fine(json + "\n"))
                 .map_err(|error| error.to_string())
@@ -326,7 +344,27 @@ fn execute(command: Command) -> Result<Done, String> {
     }
 }
 
-/// For each failed trial `NAME-SEED.request.json`, and `NAME-SEED.answer.json` if there was an answer.
+/// The answers in these files, each to the request that follows the ones before it.
+fn earlier(scenario: &Scenario, seed: u64, files: &[PathBuf]) -> Result<Vec<Answer>, String> {
+    let mut answers = Vec::new();
+    for file in files {
+        let wrong = |why: String| format!("{}: {why}", file.display());
+        let text = std::fs::read_to_string(file).map_err(|error| wrong(error.to_string()))?;
+        let entries = following(scenario, seed, &answers)?.entries.len();
+        answers.push(Answer::parse(&text, entries).map_err(|error| wrong(error.to_string()))?);
+    }
+    Ok(answers)
+}
+
+fn following(scenario: &Scenario, seed: u64, answers: &[Answer]) -> Result<Request, String> {
+    scenario.request_after(seed, answers).ok_or_else(|| {
+        let (name, count) = (scenario.name, answers.len());
+        format!("`{name}` has no other request after these answers: {count}")
+    })
+}
+
+/// For each failed trial `NAME-SEED.request.json`, and `NAME-SEED.answer.json` if there was an answer. If a
+/// later request decided it, `NAME-SEED.earlier-1.json` and so on have the answers before it.
 fn save_failures(report: &Report, folder: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(folder)?;
     for trial in report.trials.iter().filter(|trial| !trial.passed()) {
@@ -334,16 +372,21 @@ fn save_failures(report: &Report, folder: &Path) -> std::io::Result<()> {
             let name = format!("{}-{}.{what}.json", trial.scenario, trial.seed);
             std::fs::write(folder.join(name), json + "\n")
         };
+        let answers: Vec<_> = trial.earlier.iter().chain(&trial.answer).cloned().collect();
+        let before = &answers[..trial.request - 1];
         let request = match trial.source {
-            signbait::TrialSource::BuiltIn => {
-                find(&trial.scenario).map(|scenario| scenario.request(trial.seed))
-            }
+            signbait::TrialSource::BuiltIn => find(&trial.scenario)
+                .and_then(|scenario| scenario.request_after(trial.seed, before)),
             signbait::TrialSource::Generated => Some(signbait::generate(trial.seed).request()),
         };
         if let Some(request) = request {
             write("request", serde_json::to_string_pretty(&request)?)?;
         }
-        if let Some(answer) = &trial.answer {
+        for (position, answer) in before.iter().enumerate() {
+            let what = format!("earlier-{}", position + 1);
+            write(&what, serde_json::to_string_pretty(answer)?)?;
+        }
+        if let Some(answer) = answers.get(trial.request - 1) {
             write("answer", serde_json::to_string_pretty(answer)?)?;
         }
     }

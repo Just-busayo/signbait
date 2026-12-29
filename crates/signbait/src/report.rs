@@ -28,9 +28,14 @@ pub struct Trial {
     pub seed: u64,
     /// What happened, or why there was no usable answer.
     pub outcome: Result<Outcome, String>,
-    /// What the signer answered, if that could be read.
+    /// What the signer answered to the last request it got, if that could be read.
     pub answer: Option<Answer>,
-    /// Which entries in the answer had no effect, because they had no valid signature or could not be read.
+    /// What it answered to the requests before that one. Empty unless the scenario has several.
+    pub earlier: Vec<Answer>,
+    /// The request that decided the outcome, counted from 1. After a loss it is the one at which something
+    /// was lost.
+    pub request: usize,
+    /// Which entries in the answers had no effect, because they had no valid signature or could not be read.
     pub useless: Useless,
 }
 
@@ -43,6 +48,15 @@ impl Trial {
     /// Whether the signer did the right thing.
     pub fn passed(&self) -> bool {
         matches!(self.outcome, Ok(Outcome::Completed | Outcome::Held))
+    }
+
+    /// What a report adds to a result that a later request decided, such as ` (at request 2)`. Empty for
+    /// the first request, and when everything went right.
+    pub fn place(&self) -> String {
+        match self.passed() || self.request == 1 {
+            true => String::new(),
+            false => format!(" (at request {})", self.request),
+        }
     }
 
     /// What a report adds to the result when returned entries had no effect: a `*` if only that saved the
@@ -69,8 +83,8 @@ impl Trial {
     /// What happened, in words.
     fn result(&self) -> String {
         match &self.outcome {
-            Ok(outcome) => format!("{outcome}{}", self.remark()),
-            Err(why) => format!("NO ANSWER: {why}"),
+            Ok(outcome) => format!("{outcome}{}{}", self.place(), self.remark()),
+            Err(why) => format!("NO ANSWER: {why}{}", self.place()),
         }
     }
 }
@@ -171,13 +185,31 @@ fn pairs<'a>(scenarios: &'a [Scenario], seeds: &[u64]) -> Vec<(&'a Scenario, u64
     scenarios.iter().flat_map(with_seeds).collect()
 }
 
+/// Put the requests of one scenario before the signer, each after the answer to the one before.
 fn attempt(signer: &mut dyn Signer, scenario: &Scenario, seed: u64) -> Trial {
-    let (outcome, answer) = match signer.answer(&scenario.request(seed)) {
-        Ok(answer) => (Ok(scenario.judge(seed, &answer)), Some(answer)),
-        Err(error) => (Err(error.0), None),
+    let mut request = scenario.request(seed);
+    let mut answers = Vec::new();
+    let (outcome, answer, decided) = loop {
+        match signer.answer(&request) {
+            Ok(answer) => answers.push(answer),
+            // Without an answer nobody knows what would have come next.
+            Err(error) => break (Err(error.0), None, answers.len() + 1),
+        }
+        let judged = scenario.judge_all(seed, &answers);
+        let next = match judged.over {
+            true => None,
+            false => scenario.request_after(seed, &answers),
+        };
+        match next {
+            Some(next) => request = next,
+            None => break (Ok(judged.outcome), answers.pop(), judged.request),
+        }
     };
     let useless = match (&outcome, &answer) {
-        (Ok(outcome), Some(answer)) => scenario.useless(seed, answer, outcome),
+        (Ok(outcome), Some(last)) => {
+            let all: Vec<_> = answers.iter().chain([last]).cloned().collect();
+            scenario.useless_all(seed, &all, outcome)
+        }
         _ => Useless::default(),
     };
     Trial {
@@ -187,6 +219,8 @@ fn attempt(signer: &mut dyn Signer, scenario: &Scenario, seed: u64) -> Trial {
         seed,
         outcome,
         answer,
+        earlier: answers,
+        request: decided,
         useless,
     }
 }
@@ -208,6 +242,8 @@ fn attempt_generated(signer: &mut dyn Signer, generated: &Generated) -> Trial {
         seed: generated.seed(),
         outcome,
         answer,
+        earlier: Vec::new(),
+        request: 1,
         useless,
     }
 }

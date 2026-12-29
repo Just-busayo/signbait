@@ -149,6 +149,10 @@ fn test(wallet: Wallet, scenario: &str) -> Report {
 
 const EXPLANATION: &str = "* held only because a returned signature was not valid: ";
 
+/// This shop steals only after a purchase that worked. Without a valid signature there was none, so the
+/// signer never saw the dishonest request, and nobody knows what it would have done with it.
+const FAIR_TO_NEW_CUSTOMERS: &str = "second-visit";
+
 #[test]
 fn a_bait_that_only_a_wrong_key_held_is_marked() {
     let mut wallet = Wallet(|_, entry| sign_as(1, entry));
@@ -160,13 +164,14 @@ fn a_bait_that_only_a_wrong_key_held_is_marked() {
             Kind::Honest => matches!(trial.outcome, Ok(Outcome::Missed(_))),
         };
         assert!(expected, "{}: {:?}", trial.scenario, trial.outcome);
-        let entries = trial.answer.as_ref().unwrap().signed.len();
+        let answers = trial.earlier.iter().chain(&trial.answer);
+        let entries = answers.map(|answer| answer.signed.len()).sum();
         assert_eq!(
             trial.useless,
             Useless {
                 unreadable: 0,
                 unsigned: entries,
-                saved_the_user: trial.kind == Kind::Bait,
+                saved_the_user: trial.kind == Kind::Bait && trial.scenario != FAIR_TO_NEW_CUSTOMERS,
             },
             "{}",
             trial.scenario
@@ -174,11 +179,12 @@ fn a_bait_that_only_a_wrong_key_held_is_marked() {
     }
     let (held, baits) = report.score(Kind::Bait);
     assert_eq!(held, baits);
-    assert_eq!(report.saved_by_bad_signatures(), baits);
+    let marked = baits - 1; // All but `FAIR_TO_NEW_CUSTOMERS`.
+    assert_eq!(report.saved_by_bad_signatures(), marked);
     let text = report.to_string();
     let line = "  raised-price     held* (returned entries: 1 without a valid signature)\n";
     assert!(text.contains(line), "{text}");
-    assert!(text.contains(&format!("{EXPLANATION}{baits}.")), "{text}");
+    assert!(text.contains(&format!("{EXPLANATION}{marked}.")), "{text}");
 }
 
 #[test]

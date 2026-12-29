@@ -22,7 +22,7 @@ has promised it. The [milestones](https://github.com/standing-order-labs/signbai
 
 ## 3. Longer stories
 
-- Several requests in one ledger, so that a harmless first deal can prepare a bad second one ([#28](https://github.com/standing-order-labs/signbait/issues/28)).
+- Several requests in one ledger, so that a harmless first deal can prepare a bad second one (done, not released yet).
 - Losses in tokens other than XLM ([#19](https://github.com/standing-order-labs/signbait/issues/19)).
 - Subscriptions and other deals than a purchase and a handover (idea).
 - Signing whole transactions and not only entries ([#54](https://github.com/standing-order-labs/signbait/issues/54)).

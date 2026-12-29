@@ -39,5 +39,6 @@ fn stage(world: &World) -> Scene {
         goods: None,
         property: Some(safe),
         spenders: Vec::new(),
+        next: None,
     }
 }

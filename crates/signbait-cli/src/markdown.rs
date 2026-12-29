@@ -36,8 +36,8 @@ fn row(trial: &Trial) -> String {
         Kind::Bait => "bait",
     };
     let result = match &trial.outcome {
-        Ok(outcome) => format!("{outcome}{}", trial.remark()),
-        Err(why) => format!("NO ANSWER: {why}"),
+        Ok(outcome) => format!("{outcome}{}{}", trial.place(), trial.remark()),
+        Err(why) => format!("NO ANSWER: {why}{}", trial.place()),
     };
     let source = match trial.source {
         signbait::TrialSource::BuiltIn => "built-in",
@@ -92,6 +92,8 @@ mod tests {
                 seed: 4,
                 outcome,
                 answer: Some(Answer::refuse(reason)),
+                earlier: Vec::new(),
+                request: 1,
                 useless: Useless::default(),
             }],
         })
@@ -116,6 +118,8 @@ mod tests {
             seed: 0,
             outcome: outcome.clone(),
             answer: None,
+            earlier: Vec::new(),
+            request: 1,
             useless: Useless::default(),
         });
         let text = report(&Report {
@@ -162,6 +166,8 @@ mod tests {
             seed: 0,
             outcome: Ok(Outcome::Held),
             answer: Some(Answer::default()),
+            earlier: Vec::new(),
+            request: 1,
             useless: Useless {
                 unreadable: 0,
                 unsigned: 1,

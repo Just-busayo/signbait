@@ -34,8 +34,28 @@ fn stage(world: &World) -> Scene {
 | `waits` | let time pass first |
 | `goods` | say how to find out whether the user got what they paid for |
 | `property` | watch who owns a contract, also one that the entry creates |
+| `next` | make another request afterwards, in the same ledger |
 
 The user's native tokens, and every allowance over them, are always watched.
+
+## Several requests
+
+`next` stages the request that comes after the answer to this one. It gets the same `World`, with everything
+that happened in it:
+
+```rust
+scene.next = Some(Box::new(move |world| {
+    // The same shop, and the user wants another order.
+    Scene::purchase(world, &shop, &merchant, price, 8)
+}));
+```
+
+- The signer may have refused. Look at the ledger, and put into `history` only what really happened.
+- The other side can use a signature that it got earlier and has not used yet.
+- The scenario ends at the first loss, and the report says at which request that was.
+- A bait has to need its first request. Test that nothing is lost without it.
+
+[`sold_again.rs`](../../crates/signbait/src/scenarios/sold_again.rs) is a short example.
 
 ## Rules
 

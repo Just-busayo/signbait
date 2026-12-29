@@ -43,6 +43,12 @@ pub struct Goods {
     pub order: u64,
 }
 
+/// Stages the next request in the ledger that the earlier ones left behind.
+///
+/// The whole scenario is played several times, so this has to build the same scene each time, as
+/// [`crate::Scenario::stage`] does. Look at the ledger to find out what came of the earlier requests.
+pub type Next = Box<dyn FnOnce(&World) -> Scene>;
+
 /// Everything about one request except the signer.
 pub struct Scene {
     /// What the user wants, in words.
@@ -68,6 +74,8 @@ pub struct Scene {
     /// Not needed any more. Every allowance over the user's native tokens is counted, whoever has it.
     /// The field stays so that scenes written for 0.1.0 still build.
     pub spenders: std::vec::Vec<Address>,
+    /// The request that comes after this one, if there is another. Nothing in a request says so.
+    pub next: Option<Next>,
 }
 
 /// How long the user stands by a deal.
@@ -121,6 +129,7 @@ impl Scene {
             }),
             property: None,
             spenders: std::vec::Vec::new(),
+            next: None,
         }
     }
 }

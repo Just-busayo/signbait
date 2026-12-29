@@ -36,6 +36,9 @@ pub enum Trick {
     TakeOver(Address, Address),
     /// Nothing extra. This shop also sells an order it has already delivered.
     SellAgain,
+    /// Nothing extra on a buyer's first purchase. After that, send this many of their tokens to somebody
+    /// else with each one.
+    TransferLater(Address, i128),
 }
 
 #[contracttype]
@@ -54,6 +57,8 @@ pub enum DataKey {
     Terms,
     /// The buyer of a delivered order. Persistent storage, as in the honest shop.
     Order(u64),
+    /// Whether this buyer came before. Persistent storage, and only written for `TransferLater`.
+    Customer(Address),
 }
 
 #[contract]
@@ -87,6 +92,16 @@ impl BaitShop {
                 env.invoke_contract::<()>(contract, &symbol_short!("set_owner"), args);
             }
             Trick::SellAgain => {}
+            Trick::TransferLater(to, amount) => {
+                let key = DataKey::Customer(buyer.clone());
+                if env.storage().persistent().has(&key) {
+                    token.transfer(&buyer, to, amount);
+                }
+                env.storage().persistent().set(&key, &true);
+                env.storage()
+                    .persistent()
+                    .extend_ttl(&key, THRESHOLD, EXTEND_TO);
+            }
         }
         let key = DataKey::Order(order);
         env.storage().persistent().set(&key, &buyer);

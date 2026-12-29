@@ -87,12 +87,32 @@
           "items": { "$ref": "#/$defs/payment" }
         },
         "newOwner": {
-          "description": "Who shall own `contract` afterwards. It is the first argument of `set_owner`.",
+          "description": "Who shall own `contract` afterwards, or the new contract if there is a `creation`. It is the first argument of `set_owner` and of `create`.",
           "anyOf": [{ "$ref": "#/$defs/address" }, { "type": "null" }]
+        },
+        "creation": {
+          "description": "The contract that may be created in the user's name. Left out when there is none.",
+          "$ref": "#/$defs/creation"
         },
         "validUntil": {
           "description": "The last ledger in which the user wants this.",
           "$ref": "#/$defs/ledger"
+        }
+      }
+    },
+    "creation": {
+      "type": "object",
+      "required": ["wasmHash", "args"],
+      "properties": {
+        "wasmHash": {
+          "description": "The SHA-256 hash of its code, in lower-case hexadecimal digits.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "args": {
+          "description": "The arguments of its constructor, each an `ScVal` in base64 XDR.",
+          "type": "array",
+          "items": { "type": "string", "contentEncoding": "base64" }
         }
       }
     },

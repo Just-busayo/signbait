@@ -28,6 +28,18 @@ Thank you for looking. This page says how to get a change in.
 Keep one pull request to one topic. Commit messages start with a type, such as `fix(lib): ...` or
 `docs: ...`, and say why in the body when the reason is not obvious.
 
+## How we use branches
+
+- **`main` is the only permanent branch.** Every change reaches it through a pull request, and a pull
+  request is merged only when its required checks pass.
+- **Work on a short-lived branch** in your fork, with a name like `fix/short-topic` or
+  `feat/short-topic`. Open the pull request against `main`. There is no `dev` branch.
+- **Released versions are tags**, such as `v0.1.1`. They are never moved or deleted. `main` can hold
+  changes that are not released yet, so use a tag if you need a fixed version.
+- **A release branch is made only when it is needed.** If an older version needs a repair while `main`
+  already has changes for the next one, the maintainer creates a branch such as `release/0.1` from the last
+  tag of that version. The same repair goes into `main` too.
+
 ## What gets accepted
 
 A change is merged when CI is green, a maintainer has understood it, and these hold:

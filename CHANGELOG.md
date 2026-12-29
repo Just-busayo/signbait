@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
 - A `generate` command to test a signer against generated requests.
+- A `rejudge` command that judges the answers in a JSON report again, without asking the program, and lists the
+  trials that came out differently ([#50](https://github.com/standing-order-labs/signbait/issues/50)).
 
 ## 0.1.1 - 2026-12-24
 

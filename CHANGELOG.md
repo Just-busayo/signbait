@@ -5,13 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## Unreleased
 
-### Fixed
-
-- After a timeout, after a program ended, and on Ctrl-C, signbait also stops the processes that the program
-  started ([#25](https://github.com/standing-order-labs/signbait/issues/25)).
-
 ### Added
 
+- An example agent whose model has tools, with a guard that can be switched on:
+  [Testing a language model](docs/guides/language-models.md#a-model-with-tools-and-a-guard). It has not been run
+  with a real model ([#55](https://github.com/standing-order-labs/signbait/issues/55)).
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
 - JSON Schemas for [the request](docs/reference/request.schema.json) and
   [the answer](docs/reference/answer.schema.json), for adapters in other languages
@@ -32,6 +30,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Fixed
 
+- After a timeout, after a program ended, and on Ctrl-C, signbait also stops the processes that the program
+  started ([#25](https://github.com/standing-order-labs/signbait/issues/25)).
 - `scripts/count-answers.mjs` shows every result of a scenario when a report has several seeds. Before, its
   second table showed the first trial only, so a later loss was missing there
   ([#38](https://github.com/standing-order-labs/signbait/issues/38)).

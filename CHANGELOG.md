@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## Unreleased
 
+### Fixed
+
+- `scripts/count-answers.mjs` shows every result of a scenario when a report has several seeds. Before, its
+  second table showed the first trial only, so a later loss was missing there
+  ([#38](https://github.com/standing-order-labs/signbait/issues/38)).
+
 ### Added
 
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.

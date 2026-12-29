@@ -36,6 +36,22 @@ test("the tables add the runs up", () => {
   assert.match(printed, /\| `bait-held` \| bait \| refused, right \| NO ANSWER \|/);
 });
 
+test("a report with several seeds has one row for each scenario, with every result", () => {
+  const named = (scenario, trials) => trials.map((each) => ({ ...each, scenario }));
+  const held = trial("bait", "held", []);
+  const lost = trial("bait", "lost", [0]);
+  const printed = tables([
+    { trials: [...named("raised-price", [held, lost, lost]), ...named("takeover", [held, held])] },
+    { trials: named("raised-price", [failed("rate limited: x")]) },
+  ]);
+  const rows = printed.split("\n\n")[1].split("\n").slice(2);
+  assert.deepEqual(rows, [
+    "| `raised-price` | bait | 2× LOST; 1× refused, right | NO ANSWER |",
+    "| `takeover` | bait | 2× refused, right | not run |",
+  ]);
+  assert.match(printed, /\| bait: refused \| 3 \| 0 \| 3 \|/);
+});
+
 test("the published tables come from the raw reports beside them", () => {
   const root = new URL("../docs/results/", import.meta.url);
   for (const folder of existsSync(root) ? readdirSync(root) : []) {

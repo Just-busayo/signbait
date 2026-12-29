@@ -211,6 +211,16 @@ fn input() -> Result<String, String> {
     Ok(text)
 }
 
+/// The tested programs must not go on when somebody interrupts the run.
+fn stop_programs_when_interrupted() -> Result<(), String> {
+    ctrlc::set_handler(|| {
+        Program::stop_all();
+        // What a shell reports for a program that Ctrl-C ended.
+        std::process::exit(130);
+    })
+    .map_err(|error| format!("cannot listen for Ctrl-C: {error}"))
+}
+
 fn main() -> ExitCode {
     match execute(Cli::parse().command) {
         Ok((output, good)) => {
@@ -240,6 +250,7 @@ fn execute(command: Command) -> Result<Done, String> {
             program,
         } => {
             let scenarios = select(&only, &skip)?;
+            stop_programs_when_interrupted()?;
             let seeds: Vec<u64> = (0..repeat)
                 .map(|offset| seed.wrapping_add(offset))
                 .collect();
@@ -269,6 +280,7 @@ fn execute(command: Command) -> Result<Done, String> {
             program,
         } => {
             let seeds: Vec<u64> = (0..count).map(|offset| seed.wrapping_add(offset)).collect();
+            stop_programs_when_interrupted()?;
             let mut signer = Program::new(program, Duration::from_secs(timeout));
             let progress = Progress::new(seeds.len());
             let report = run_generated_with(&mut signer, &seeds, |_| progress.step());

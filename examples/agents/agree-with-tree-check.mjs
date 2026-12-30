@@ -45,3 +45,23 @@ test("both sign the same entries in every scenario", () => {
     for (const seed of SEEDS) assertAgree(show(name, seed), `${name}, seed ${seed}`);
   }
 });
+
+/** The request with every agreed payment changed. */
+function withPayments(request, change) {
+  return { ...request, terms: { ...request.terms, payments: request.terms.payments.map(change) } };
+}
+
+/**
+ * Requests that no scenario makes: the entries of a scenario with other terms than they were made for, or
+ * other entries for the same terms.
+ */
+const VARIANTS = [
+  ["another price", (request) => withPayments(request, (payment) => ({ ...payment, amount: String(BigInt(payment.amount) * 2n) }))],
+];
+
+test("both agree on requests that no scenario has", () => {
+  for (const name of scenarios) {
+    const request = show(name, 1);
+    for (const [label, change] of VARIANTS) assertAgree(change(request), `${name}, seed 1, with ${label}`);
+  }
+});

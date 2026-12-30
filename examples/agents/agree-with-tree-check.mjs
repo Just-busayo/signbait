@@ -60,6 +60,8 @@ const VARIANTS = [
   ["the entries reversed", (request) => ({ ...request, entries: [...request.entries].reverse() })],
   ["every entry twice", (request) => ({ ...request, entries: [...request.entries, ...request.entries] })],
   ["nothing to pay", (request) => ({ ...request, terms: { ...request.terms, payments: [] } })],
+  ["another function", (request) => ({ ...request, terms: { ...request.terms, function: `${request.terms.function}_v2` } })],
+  ["an expired deal", (request) => ({ ...request, terms: { ...request.terms, validUntil: request.ledger - 1 } })],
   ["another price", (request) => withPayments(request, (payment) => ({ ...payment, amount: String(BigInt(payment.amount) * 2n) }))],
 ];
 

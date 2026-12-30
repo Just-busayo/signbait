@@ -2,6 +2,8 @@
 //
 // The same rules as the built-in `tree-check`, written with the JavaScript SDK so that you can copy
 // them. They fit the deals that signbait describes. A real wallet needs terms of its own.
+//
+// `agree-with-tree-check.mjs` checks that both sign the same entries. Change them together.
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { isDeepStrictEqual } from "node:util";
 

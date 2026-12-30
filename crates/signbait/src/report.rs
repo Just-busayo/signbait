@@ -264,6 +264,11 @@ fn attempt_generated(signer: &mut dyn Signer, generated: &Generated) -> Trial {
 }
 
 impl Report {
+    /// The trial whose answers took the signer longest, or `None` without trials.
+    pub fn slowest(&self) -> Option<&Trial> {
+        self.trials.iter().max_by_key(|trial| trial.elapsed)
+    }
+
     /// How many trials of this kind passed, and how many there were.
     pub fn score(&self, kind: Kind) -> (usize, usize) {
         let trials = || self.trials.iter().filter(|trial| trial.kind == kind);

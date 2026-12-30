@@ -40,6 +40,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
   format of a request stays the same, and a program is still started once for each request. `Scene` has a new
   field, `next`, and `Trial` has `earlier` and `request`, so code that builds one has to add them
   ([#28](https://github.com/standing-order-labs/signbait/issues/28)).
+- A test gives `tree-check` and `examples/agents/check-tree.mjs` the same requests, also ones that no scenario
+  makes, and compares the entries that they sign. It runs in the job `examples`
+  ([#17](https://github.com/standing-order-labs/signbait/issues/17)).
 - `show` and `judge` take the answers to earlier requests with `--after`.
 - A `rejudge` command that judges the answers in a JSON report again, without asking the program, and lists the
   trials that came out differently ([#50](https://github.com/standing-order-labs/signbait/issues/50)).

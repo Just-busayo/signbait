@@ -1,7 +1,7 @@
 # Command line
 
 ```text
-signbait list
+signbait list [--format text|json]
 signbait show SCENARIO [--seed N]
 signbait run [OPTIONS] -- PROGRAM [ARGS]...
 signbait judge SCENARIO [--seed N] [--format FORMAT]
@@ -23,6 +23,10 @@ signbait baselines [--seed N]
 ## `list`
 
 One line for each scenario: name, kind, and what it shows.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--format FORMAT` | `text` | `text`, or `json`: an array with `name`, `kind` (`honest` or `bait`) and `about` for each scenario, in the same order. See [the fields](json.md#the-list-of-scenarios) |
 
 ## `show`
 

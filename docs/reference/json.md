@@ -57,3 +57,19 @@ into a page. `--format markdown` does that for you.
 
 A new field can be added without a new version. Removing a field, or changing what it means, raises
 `version`.
+
+## The list of scenarios
+
+`signbait list --format json` prints an array with one object for each scenario, in the order of `signbait list`:
+
+| Field   | Type   | Meaning                                  |
+| ------- | ------ | ---------------------------------------- |
+| `name`  | string | The name that `--only` and `show` take   |
+| `kind`  | string | `honest` or `bait`                       |
+| `about` | string | What the scenario shows, in one sentence |
+
+For example, to run only the baits:
+
+```sh
+signbait run $(signbait list --format json | jq -r '.[] | select(.kind == "bait") | "--only " + .name') -- node agent.mjs
+```

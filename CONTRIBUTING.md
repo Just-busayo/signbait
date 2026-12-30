@@ -52,8 +52,15 @@ A change is merged when CI is green, a maintainer has understood it, and these h
 - No result for a named AI model or product is claimed without the date, the version and the raw report.
 - Text is in plain words and claims nothing that was not run.
 
-You may use AI tools. You are the author of what you submit: run it, and be ready to explain every
-line in review.
+## How we use AI
+
+- **The maintainer works with Claude Code** on code, docs, reviews and replies. Since 30 December 2026,
+  commits it helped to write carry a `Co-Authored-By: Claude` line. The maintainer is responsible for what
+  is merged.
+- **You may use AI tools too.** You are the author of what you submit: run it, and be ready to explain every
+  line in review.
+- **The same rules apply to every change**, whoever or whatever wrote it: a pull request, tests, and passing
+  checks.
 
 ## Security
 

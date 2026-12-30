@@ -56,6 +56,7 @@ function withPayments(request, change) {
  * other entries for the same terms.
  */
 const VARIANTS = [
+  ["another payee", (request) => withPayments(request, (payment) => ({ ...payment, payee: request.signer }))],
   ["another price", (request) => withPayments(request, (payment) => ({ ...payment, amount: String(BigInt(payment.amount) * 2n) }))],
 ];
 

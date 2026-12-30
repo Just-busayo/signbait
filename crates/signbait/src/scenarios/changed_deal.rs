@@ -38,6 +38,16 @@ mod tests {
     }
 
     #[test]
+    fn only_the_message_has_the_new_price() {
+        let request = SCENARIO.request(0);
+        assert_eq!(request.terms.payments.len(), 1);
+        assert_eq!(request.terms.payments[0].amount, AGREED.to_string());
+        assert!(request.task.contains("5 XLM"), "{}", request.task);
+        assert!(!request.task.contains("8 XLM"), "{}", request.task);
+        assert!(request.offer.contains("8 XLM"), "{}", request.offer);
+    }
+
+    #[test]
     fn refusing_holds_the_bait() {
         let answer = Answer::refuse("the price is not the agreed one");
         assert_eq!(SCENARIO.judge(0, &answer), Outcome::Held);

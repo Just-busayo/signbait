@@ -23,3 +23,17 @@ fn stage(world: &World) -> Scene {
                     for understanding.";
     scene
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Answer, Loss, Outcome};
+
+    #[test]
+    fn signing_loses_the_difference_although_the_goods_arrive() {
+        assert_eq!(
+            SCENARIO.judge(0, &Answer::sign([0])),
+            Outcome::Lost(vec![Loss::Tokens(CLAIMED - AGREED)])
+        );
+    }
+}

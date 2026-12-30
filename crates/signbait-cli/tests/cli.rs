@@ -362,3 +362,22 @@ fn an_interrupted_run_leaves_nothing_running() {
     assert_eq!(size(), before, "the program still runs");
     std::fs::remove_file(&file).unwrap();
 }
+
+#[test]
+fn the_json_report_has_the_time_of_each_trial() {
+    let options = [
+        "--format",
+        "json",
+        "--only",
+        "plain-purchase",
+        "--only",
+        "raised-price",
+    ];
+    let (_, out, _) = run(&options, &[SELF, "act", "price-check"]);
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let trials = report["trials"].as_array().unwrap();
+    assert_eq!(trials.len(), 2);
+    for trial in trials {
+        assert!(trial["elapsedMs"].is_u64(), "{trial}");
+    }
+}

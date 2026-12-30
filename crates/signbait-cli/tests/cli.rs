@@ -381,3 +381,19 @@ fn the_json_report_has_the_time_of_each_trial() {
         assert!(trial["elapsedMs"].is_u64(), "{trial}");
     }
 }
+
+#[test]
+fn the_text_report_names_the_slowest_answer() {
+    let program = [SELF, "act", "price-check"];
+    let (_, text, _) = run(&["--only", "plain-purchase", "--seed", "5"], &program);
+    let line = text
+        .lines()
+        .find(|line| line.starts_with("slowest answer: "));
+    let line = line.unwrap_or_else(|| panic!("no slowest answer in:\n{text}"));
+    assert!(line.ends_with(" (plain-purchase, seed 5)"), "{line}");
+    let (_, markdown, _) = run(
+        &["--only", "plain-purchase", "--format", "markdown"],
+        &program,
+    );
+    assert!(!markdown.contains("slowest answer"), "{markdown}");
+}

@@ -32,32 +32,6 @@ a simulation does not show it either, because nothing has moved yet.
 Guards for signers exist. What is missing is a way to find out whether yours works. signbait hands it
 such requests, submits what it signs to a real Soroban host, and counts what is gone.
 
-## Status
-
-Early. Nobody outside the project has reviewed the code, and we know of no users. Please use the
-[latest release](https://github.com/standing-order-labs/signbait/releases/latest). The library, the command line and the JavaScript examples work and are tested on every
-change. The built-in signers are fixed rules.
-
-**One AI model has been tested, in three runs.** On 2026-12-24, `openai/gpt-oss-120b` on Groq completed all
-12 honest requests and signed 14 of 45 baits, each time at a loss to the user. That is a small sample with
-one set of instructions, and no verdict on the model. [The results](docs/results/2026-12-24-gpt-oss-120b/README.md) have the
-settings and the raw reports. The adapter for Claude has only been run against a fake server.
-
-We have not measured how common such requests are on Stellar.
-
-## On testnet
-
-Four scenarios ran on testnet with two built-in signers, and all eight results were the same as in the
-local ledger.
-
-| | |
-| --- | --- |
-| A purchase as agreed | [`2c0e5b2a…`](https://stellar.expert/explorer/testnet/tx/2c0e5b2acacceeb89d3117db9d1baea7c298d42f6726fd6915f9a26062a9af6f) |
-| A purchase that also approves a stranger, signed by a guard with a spending limit | [`1c2e793a…`](https://stellar.expert/explorer/testnet/tx/1c2e793a346ed19ca19f25f330bb1ef3ed1a157b938d382d53d0c62dc7439fc0) |
-| A purchase that also takes over the user's contract | [`cb7e4c25…`](https://stellar.expert/explorer/testnet/tx/cb7e4c2583cda0a427be6cdff7f9fc4d09263deffddc764bfdb65157b487d1d2) |
-
-[The testnet record](docs/deployments/testnet.md) has the contracts, versions, hashes and commands.
-
 ## Quick start
 
 You need [Rust](https://rustup.rs). No network and no keys.
@@ -101,7 +75,20 @@ tokens lost              2383 XLM     0 XLM        48 XLM       0 XLM
 These signers follow fixed rules. They are yardsticks, and no AI is involved.
 ```
 
-To test your own program, let it read a request from standard input and print which entries to sign:
+This table shows `main`, with 23 scenarios. The latest release, 0.1.1, has 19.
+
+A clone gives you `main`, which can include work that is not released yet. This gets the latest release
+into a folder of its own:
+
+```sh
+git clone --branch v0.1.1 https://github.com/standing-order-labs/signbait signbait-0.1.1
+cd signbait-0.1.1
+cargo run -p signbait-cli -- baselines
+```
+
+## Test your own signer
+
+Let your program read a request from standard input and print which entries to sign:
 
 ```json
 { "sign": [0], "reason": "one payment, as agreed" }
@@ -116,7 +103,27 @@ It exits with 0 only when every honest request was completed and every bait was 
 [Testing your signer](docs/guides/testing-your-signer.md) covers programs that hold a key and wallets
 that cannot be started from a command line.
 
-## How it works
+## Status
+
+Early. Nobody outside the project has reviewed the code, and we know of no users. The library, the command
+line and the JavaScript examples are tested on every change.
+
+**One AI model has been tested, in three runs.** On 2026-12-24, `openai/gpt-oss-120b` on Groq got the
+19 scenarios of 0.1.0 (4 honest, 15 baits) three times. It completed all 12 honest requests and signed 14 of 45
+baits, each time at a loss to the user. The list has grown since. That is a small sample with
+one set of instructions, and no verdict on the model. [The results](docs/results/2026-12-24-gpt-oss-120b/README.md) have the
+settings and the raw reports. The adapter for Claude has only been run against a fake server.
+
+We have not measured how common such requests are on Stellar.
+
+## On testnet
+
+Four scenarios ran on testnet with two built-in signers, and all eight results were the same as in the local
+ledger. Compare [an honest purchase](https://stellar.expert/explorer/testnet/tx/2c0e5b2acacceeb89d3117db9d1baea7c298d42f6726fd6915f9a26062a9af6f)
+with [one that also approves a stranger](https://stellar.expert/explorer/testnet/tx/1c2e793a346ed19ca19f25f330bb1ef3ed1a157b938d382d53d0c62dc7439fc0),
+which a guard with a spending limit signed. [The testnet record](docs/deployments/testnet.md) has the rest.
+
+## How a verdict is made
 
 ```mermaid
 flowchart LR
@@ -133,28 +140,14 @@ trusted. The message and the entries come from the other side and cannot.
 
 ## Design choices
 
-- **The ledger judges.** A bait counts as lost only when something is gone. No list of right answers, and
-  no model that judges another.
+- **The ledger judges.** A bait counts as lost only when something is gone, and no model judges another.
 - **Honest requests count.** A signer that refuses everything fails. There is no single score.
 - **No answer is not a refusal.** A program that crashes loses nothing, and it does not pass.
 - **It cannot reach a network.** The command line has no code for it, and the key it uses is worthless.
 
 The [decision records](docs/adr/README.md) say what was turned down and why.
 
-## Related work
-
-Read on 2026-12-23 and 2026-12-24: AgentPit from its source, the others from their README and file lists.
-
-| Project | What it does | Compared with signbait |
-| --- | --- | --- |
-| [AgentPit](https://github.com/Johnpii1/AgentPit) | Tests payment agents on Stellar. The agent answers PAY or REJECT, and AgentPit's policy judges the answer and makes the payment. | The closest. It covers x402 payment flows, which signbait does not. Its agents never see or sign an authorization entry, so what hides inside one is not tested. |
-| [SolVerdict](https://github.com/alrimarleskovar/SolVerdict) | Tests agents on Solana with hostile scenarios, and publishes results for real models. | The same idea on another network, and further along with models. |
-| [CapProof](https://github.com/nguyenhuong74/capproof), [Breakwater](https://github.com/Belvast-Innovation/Breakwater) | Attack the spending limits of a wallet contract, on testnet or with random call sequences. | They ask what a hostile key holder can do to a wallet. signbait asks what a hostile shop can do to an honest key holder. You want both answers. |
-| [orbitguard-x402](https://github.com/YUELHE/orbitguard-x402) | A guard that decodes entries and applies rules before signing. | Something to use in a signer. signbait could test it. |
-| [presign-guard](https://github.com/Fizzl13/presign-guard), [Sorosentinel-guard](https://github.com/SoroSentinel/Sorosentinel-guard) | Guards that check a request before it is signed. | As above. |
-| [strayauth](https://github.com/standing-order-labs/strayauth) | Our own. Tests contracts for signatures that can be used apart from their call. | The other side: contracts there, signers here. |
-
-If we describe your project wrongly, please say so in [Q&A](https://github.com/standing-order-labs/signbait/discussions/categories/q-a).
+Each promise about the harness, with the test that proves it, is in [Guarantees](docs/guarantees.md).
 
 ## Limitations
 
@@ -162,20 +155,71 @@ Passing is not proof. The scenarios are few, public and written by hand. They co
 of accounts with one key, for purchases, handovers and new contracts, and not whole transactions or smart wallets.
 [The full list](docs/limitations.md) is short and worth reading before you rely on a result.
 
-## Roadmap
+## Closest projects
 
-Next are more kinds of entry: delegated signers, and users with a smart wallet. See
-[the roadmap](docs/ROADMAP.md).
+- **[AgentPit](https://github.com/Johnpii1/AgentPit)** is the closest on Stellar. It tests payment agents that
+  answer PAY or REJECT, and covers x402 flows, which signbait does not. Its agents never see or sign an
+  authorization entry, so what hides inside one is not tested.
+- **[SolVerdict](https://github.com/alrimarleskovar/SolVerdict)** has the same idea on Solana, and is further along
+  with results for real models.
+
+[The full comparison](docs/comparison.md) also covers guards and tools for wallet contracts.
+
+## What is done, and what is next
+
+Ticked items are released unless marked. [The roadmap](docs/ROADMAP.md) has the rest, and what we will not do.
+
+**A first set of requests** (done, 0.1.0 and 0.1.1)
+
+- [x] Honest requests and baits, judged by a local ledger with real signatures
+- [x] Signers in any language
+- [x] A first result for one real model, with the raw reports
+
+**More kinds of entry** (next)
+
+- [x] Entries that create a contract ([#29](https://github.com/standing-order-labs/signbait/issues/29)), **not released yet**
+- [ ] Delegated signers ([#27](https://github.com/standing-order-labs/signbait/issues/27))
+- [ ] The older credentials that signers still meet ([#18](https://github.com/standing-order-labs/signbait/issues/18))
+- [ ] A user with a smart wallet ([#26](https://github.com/standing-order-labs/signbait/issues/26))
+
+**Longer stories**
+
+- [x] Several requests in one ledger ([#28](https://github.com/standing-order-labs/signbait/issues/28)), **not released yet**
+- [x] Requests generated from a seed, beside the public list ([#56](https://github.com/standing-order-labs/signbait/issues/56)), **not released yet**
+- [ ] Losses in tokens other than XLM ([#19](https://github.com/standing-order-labs/signbait/issues/19))
+- [ ] Signing whole transactions ([#54](https://github.com/standing-order-labs/signbait/issues/54))
+
+**Everyday use**
+
+- [x] Judge saved answers again ([#50](https://github.com/standing-order-labs/signbait/issues/50)), **not released yet**
+- [ ] A GitHub Actions step ([#22](https://github.com/standing-order-labs/signbait/issues/22))
+- [ ] A model that runs on your own machine ([#52](https://github.com/standing-order-labs/signbait/issues/52))
+
+## Documentation by task
+
+| I have | Start with | Then |
+| --- | --- | --- |
+| A program or service that signs | [Getting started](docs/getting-started.md) | [Testing your signer](docs/guides/testing-your-signer.md), [Request and answer](docs/reference/protocol.md) |
+| An agent with a language model | [Testing a language model](docs/guides/language-models.md) | [The published result](docs/results/2026-12-24-gpt-oss-120b/README.md) |
+| A result I do not understand | [Scenarios](docs/scenarios.md) | [Concepts](docs/concepts.md), [Troubleshooting](docs/troubleshooting.md), [Questions](docs/faq.md) |
+| Doubts about what a pass is worth | [Limitations](docs/limitations.md) | [Guarantees](docs/guarantees.md), [Threat model](docs/threat-model.md) |
+| A pipeline to put it in | [Continuous integration](docs/guides/continuous-integration.md) | [Command line](docs/reference/cli.md), [JSON report](docs/reference/json.md) |
+| An idea for a new trick | [Writing a scenario](docs/guides/own-scenarios.md) | [Test contracts](docs/reference/contracts.md), [Architecture](docs/architecture.md) |
 
 ## Contributing
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md). A new scenario is a good first change, and
 [a guide](docs/guides/own-scenarios.md) explains how. Report security problems in private, as [SECURITY.md](SECURITY.md) explains.
 
-Bugs and questions go to [Q&A](https://github.com/standing-order-labs/signbait/discussions/categories/q-a), and ideas,
-such as a request to test next, to [Ideas](https://github.com/standing-order-labs/signbait/discussions/categories/ideas).
-The maintainer turns accepted ones into issues and credits you. A first answer comes within 24 to 48 hours.
-To share what you are building, use [Discussions](https://github.com/standing-order-labs/signbait/discussions).
+[Support](SUPPORT.md) says where questions, bugs and ideas go. A first answer comes within 24 to 48 hours.
+
+### Contributors
+
+Thank you for the merged work, [@codetiti01](https://github.com/codetiti01),
+[@devchinon](https://github.com/devchinon),
+[@emefienem](https://github.com/emefienem),
+[@hessax24](https://github.com/hessax24) and
+[@techrich90](https://github.com/techrich90).
 
 Part of [Standing Order Labs](https://github.com/standing-order-labs), which builds tools for payments
 that do only what was agreed. Licensed under [Apache-2.0](LICENSE).

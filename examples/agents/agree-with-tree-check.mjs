@@ -59,6 +59,7 @@ const VARIANTS = [
   ["another payee", (request) => withPayments(request, (payment) => ({ ...payment, payee: request.signer }))],
   ["the entries reversed", (request) => ({ ...request, entries: [...request.entries].reverse() })],
   ["every entry twice", (request) => ({ ...request, entries: [...request.entries, ...request.entries] })],
+  ["nothing to pay", (request) => ({ ...request, terms: { ...request.terms, payments: [] } })],
   ["another price", (request) => withPayments(request, (payment) => ({ ...payment, amount: String(BigInt(payment.amount) * 2n) }))],
 ];
 

@@ -192,8 +192,17 @@ fn the_steps_of_a_run_can_be_done_one_by_one() {
 #[test]
 fn several_jobs_give_the_same_report() {
     let program = [SELF, "act", "price-check"];
-    let one = run(&["--repeat", "2"], &program);
-    let four = run(&["--repeat", "2", "--jobs", "4"], &program);
+    // Answer times differ from run to run; everything else must be the same.
+    let untimed = |(code, out, err): (Option<i32>, String, String)| {
+        let out: String = out
+            .lines()
+            .filter(|line| !line.starts_with("slowest answer: "))
+            .map(|line| format!("{line}\n"))
+            .collect();
+        (code, out, err)
+    };
+    let one = untimed(run(&["--repeat", "2"], &program));
+    let four = untimed(run(&["--repeat", "2", "--jobs", "4"], &program));
     assert_eq!(one, four);
     // Nobody watches a test, so there is no progress on standard error.
     assert_eq!(four.2, "");

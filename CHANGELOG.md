@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Added
 
+- A careful JavaScript signer that holds its own key and returns signed entries, sharing validation rules with `check-tree.mjs`.
 - An example agent whose model has tools, with a guard that can be switched on:
   [Testing a language model](docs/guides/language-models.md#a-model-with-tools-and-a-guard). It has not been run
   with a real model ([#55](https://github.com/standing-order-labs/signbait/issues/55)).

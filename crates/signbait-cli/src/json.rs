@@ -40,7 +40,7 @@ fn trial(trial: &Trial) -> Value {
             signbait::TrialSource::BuiltIn => "built-in",
             signbait::TrialSource::Generated => "generated",
         },
-        "kind": match trial.kind { Kind::Honest => "honest", Kind::Bait => "bait" },
+        "kind": kind(trial.kind),
         "seed": trial.seed,
         "outcome": outcome,
         "detail": detail,
@@ -55,6 +55,14 @@ fn trial(trial: &Trial) -> Value {
             "savedTheUser": trial.useless.saved_the_user,
         },
     })
+}
+
+/// The word for a kind, in reports and in `signbait list --format json`.
+pub fn kind(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Honest => "honest",
+        Kind::Bait => "bait",
+    }
 }
 
 /// Amounts are strings, because they can be larger than a JavaScript number holds.

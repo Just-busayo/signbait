@@ -54,3 +54,18 @@ runs:
         folder="$dir/signbait-$SIGNBAIT_TARGET"
         if command -v cygpath > /dev/null; then folder="$(cygpath -w "$folder")"; fi
         echo "$folder" >> "$GITHUB_PATH"
+    - name: Run signbait
+      shell: bash
+      env:
+        PROGRAM: ${{ inputs.program }}
+      run: |
+        # One argument per line; empty lines, such as the one a YAML block ends with, are left out.
+        lines() { local line; while IFS= read -r line; do [ -n "$line" ] && printf '%s\n' "$line"; done <<< "$1"; }
+        mapfile -t program < <(lines "$PROGRAM")
+        report="$RUNNER_TEMP/signbait-report.md"
+        status=0
+        signbait run --format markdown -- "${program[@]}" > "$report" || status=$?
+        cat "$report"
+        cat "$report" >> "$GITHUB_STEP_SUMMARY"
+        # The step fails exactly when signbait run does: 1 for a wrong answer, 2 when it could not test.
+        exit "$status"

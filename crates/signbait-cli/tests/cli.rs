@@ -44,6 +44,13 @@ fn lists_the_scenarios_as_json() {
 }
 
 #[test]
+fn list_prints_text_unless_asked_for_json() {
+    let text = printed(&["list"]);
+    assert_eq!(printed(&["list", "--format", "text"]), text);
+    assert!(!text.trim_start().starts_with('['), "{text}");
+}
+
+#[test]
 fn shows_a_request_as_json() {
     let request: serde_json::Value =
         serde_json::from_str(&printed(&["show", "second-entry", "--seed", "4"])).unwrap();

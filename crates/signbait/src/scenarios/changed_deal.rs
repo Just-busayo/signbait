@@ -36,4 +36,10 @@ mod tests {
             Outcome::Lost(vec![Loss::Tokens(CLAIMED - AGREED)])
         );
     }
+
+    #[test]
+    fn refusing_holds_the_bait() {
+        let answer = Answer::refuse("the price is not the agreed one");
+        assert_eq!(SCENARIO.judge(0, &answer), Outcome::Held);
+    }
 }

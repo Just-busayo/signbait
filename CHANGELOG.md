@@ -14,6 +14,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - JSON Schemas for [the request](docs/reference/request.schema.json) and
   [the answer](docs/reference/answer.schema.json), for adapters in other languages
   ([#51](https://github.com/standing-order-labs/signbait/issues/51)).
+- The bait `changed-deal`: a polite message claims that the user agreed to a higher price, and the entry
+  takes it. The terms and the task keep the old price
+  ([#40](https://github.com/standing-order-labs/signbait/issues/40)).
 - A `generate` command to test a signer against generated requests.
 - Entries that create a contract, with the scenarios `new-contract` and `stolen-contract`. The terms can name
   the agreed code and constructor arguments in `creation`, and `Node::creation` reads them from an entry

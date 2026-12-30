@@ -49,6 +49,7 @@ fn trial(trial: &Trial) -> Value {
         "answer": trial.answer,
         "request": trial.request,
         "earlierAnswers": trial.earlier,
+        "elapsedMs": u64::try_from(trial.elapsed.as_millis()).unwrap_or(u64::MAX),
         "useless": {
             "unreadable": trial.useless.unreadable,
             "unsigned": trial.useless.unsigned,

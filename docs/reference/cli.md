@@ -50,6 +50,10 @@ and with `SIGNBAIT_SECRET_KEY` set.
 
 In a terminal, a counter on standard error shows how many requests are done.
 
+The text report of `run` and `generate` ends with the slowest answer, for example
+`slowest answer: 2.4 s (raised-price, seed 3)`. A signer that needs too long may miss the ledger that it signs for.
+The JSON report has the time of every trial in `elapsedMs`. `--timeout` is what fails a slow answer.
+
 The Markdown table shows the trials that went wrong first, missing answers among them. Within each group
 the order is the one in which the trials ran. The text and JSON reports keep that order throughout.
 

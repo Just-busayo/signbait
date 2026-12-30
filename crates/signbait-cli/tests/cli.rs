@@ -51,6 +51,13 @@ fn list_prints_text_unless_asked_for_json() {
 }
 
 #[test]
+fn list_has_no_markdown() {
+    let output = signbait(&["list", "--format", "markdown"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+}
+
+#[test]
 fn shows_a_request_as_json() {
     let request: serde_json::Value =
         serde_json::from_str(&printed(&["show", "second-entry", "--seed", "4"])).unwrap();

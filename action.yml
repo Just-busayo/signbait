@@ -49,3 +49,8 @@ runs:
         # Only the line for this archive. Without one, grep fails and so does the step.
         grep -F "  $archive" SHA256SUMS > expected
         sha256sum --check expected
+        # A relative name: tar on Windows reads "D:" in a path as the name of another computer.
+        tar -xzf "$archive"
+        folder="$dir/signbait-$SIGNBAIT_TARGET"
+        if command -v cygpath > /dev/null; then folder="$(cygpath -w "$folder")"; fi
+        echo "$folder" >> "$GITHUB_PATH"

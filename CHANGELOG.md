@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - An example agent whose model has tools, with a guard that can be switched on:
   [Testing a language model](docs/guides/language-models.md#a-model-with-tools-and-a-guard). It has not been run
   with a real model ([#55](https://github.com/standing-order-labs/signbait/issues/55)).
+- `signbait list --format json` prints the scenarios as an array with `name`, `kind` and `about`
+  ([#6](https://github.com/standing-order-labs/signbait/issues/6)).
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
 - JSON Schemas for [the request](docs/reference/request.schema.json) and
   [the answer](docs/reference/answer.schema.json), for adapters in other languages

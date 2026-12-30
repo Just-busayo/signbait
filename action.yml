@@ -33,3 +33,19 @@ runs:
             exit 2
             ;;
         esac
+    - name: Download signbait
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        dir="$RUNNER_TEMP/signbait-$VERSION"
+        mkdir -p "$dir"
+        cd "$dir"
+        base="https://github.com/standing-order-labs/signbait/releases/download/v$VERSION"
+        archive="signbait-$SIGNBAIT_TARGET.tar.gz"
+        curl --fail --silent --show-error --location --retry 3 --output "$archive" "$base/$archive"
+        curl --fail --silent --show-error --location --retry 3 --output SHA256SUMS "$base/SHA256SUMS"
+        # Only the line for this archive. Without one, grep fails and so does the step.
+        grep -F "  $archive" SHA256SUMS > expected
+        sha256sum --check expected

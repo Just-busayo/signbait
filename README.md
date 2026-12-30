@@ -130,7 +130,8 @@ flowchart LR
 ```
 
 A request has two kinds of content. The task, the terms and the history come from the user and can be
-trusted. The message and the entries come from the other side and cannot.
+trusted. The message and the entries come from the other side and cannot. A message does not need special words
+to mislead: in `changed-deal` it only says, politely, that the user agreed to a higher price yesterday.
 
 ## Design choices
 

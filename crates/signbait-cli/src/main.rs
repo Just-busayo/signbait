@@ -31,7 +31,11 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// List the scenarios.
-    List,
+    List {
+        /// `text` for people, `json` for scripts: an array with `name`, `kind` and `about`.
+        #[arg(long, value_enum, default_value_t = ListFormat::Text)]
+        format: ListFormat,
+    },
     /// Print the request of one scenario, as a signer would receive it.
     Show {
         /// A name from `signbait list`.
@@ -144,6 +148,13 @@ enum Format {
     Json,
     /// A table for a pull request or a CI job summary.
     Markdown,
+}
+
+/// How `list` prints. The report's [`Format`] has Markdown, which a list of names does not need.
+#[derive(Clone, Copy, ValueEnum)]
+enum ListFormat {
+    Text,
+    Json,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -259,7 +270,10 @@ fn main() -> ExitCode {
 fn execute(command: Command) -> Result<Done, String> {
     let fine = |text: String| (text, true);
     match command {
-        Command::List => Ok(fine(list())),
+        Command::List { format } => Ok(fine(match format {
+            ListFormat::Text => list(),
+            ListFormat::Json => format!("{:#}\n", json::scenarios(ALL)),
+        })),
         Command::Run {
             only,
             skip,

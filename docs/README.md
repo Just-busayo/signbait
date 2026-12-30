@@ -8,6 +8,7 @@
 | [Scenarios](scenarios.md) | What each request stages, and the mistake it finds |
 | [Getting started](getting-started.md) | How to run it against a program in a few minutes |
 | [Limitations](limitations.md) | What a good result does not tell you |
+| [Guarantees](guarantees.md) | What the harness promises, and the test behind each promise |
 
 ## Guides
 
@@ -37,6 +38,7 @@
 | --- | --- |
 | [Testnet record](deployments/testnet.md) | What was deployed, what happened, how to repeat it |
 | [gpt-oss-120b on Groq](results/2026-12-24-gpt-oss-120b/README.md) | What one AI model did in three runs, with the raw reports |
+| [Other tools](comparison.md) | What similar projects test, and how they differ |
 | [Architecture](architecture.md) | How a trial works and which file does what |
 | [Decision records](adr/README.md) | Why it works this way, and what was turned down |
 | [Threat model](threat-model.md) | The attacker that the scenarios play, and the risks of the tool |

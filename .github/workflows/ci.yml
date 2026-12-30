@@ -68,6 +68,8 @@ jobs:
           --only plain-purchase --only two-payees --only handover
           --only stray-payment --only second-entry --only late-delivery
           -- node examples/agents/own-key.mjs
+      # The careful key-holding signer must complete every honest request and hold every bait.
+      - run: target/debug/signbait run -- node examples/agents/check-key.mjs
 
   lint:
     name: Format and lint

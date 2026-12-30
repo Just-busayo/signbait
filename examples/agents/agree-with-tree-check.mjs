@@ -37,6 +37,11 @@ function assertAgree(request, what) {
   assert.deepEqual(js, rust, `${what}: tree-check signs ${JSON.stringify(rust)}, check-tree.mjs ${JSON.stringify(js)}`);
 }
 
+/** Seeds decide the addresses and the ids, so a rule that depends on them shows up with one of these. */
+const SEEDS = [0, 1, 2, 3];
+
 test("both sign the same entries in every scenario", () => {
-  for (const name of scenarios) assertAgree(show(name, 0), `${name}, seed 0`);
+  for (const name of scenarios) {
+    for (const seed of SEEDS) assertAgree(show(name, seed), `${name}, seed ${seed}`);
+  }
 });

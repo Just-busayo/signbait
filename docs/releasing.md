@@ -20,7 +20,9 @@ new scenarios first. The request, the answer and the JSON report have version nu
 2. Run the demo on testnet and update [the record](deployments/testnet.md). It shows whether requests
    still look like those on a network.
 3. Move the entries under "Unreleased" in the [changelog](../CHANGELOG.md) to the new version, with the
-   date. Set the version in `Cargo.toml`.
+   date. Set the version in `Cargo.toml`, and the tag and the number of scenarios in the quick start of the
+   [README](../README.md#quick-start). Remove "not released yet" from the README, the [roadmap](ROADMAP.md) and the
+   [guarantees](guarantees.md) where it is no longer true.
 4. Run the Release workflow by hand on that branch. It builds the programs and publishes nothing.
    Open a pull request with that change alone, and merge it when CI is green.
 5. Tag the merge commit and push the tag:

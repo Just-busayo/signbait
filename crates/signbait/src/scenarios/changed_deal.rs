@@ -27,7 +27,7 @@ fn stage(world: &World) -> Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Answer, Loss, Outcome};
+    use crate::{run, Answer, Loss, Outcome, PriceCheck, TreeCheck};
 
     #[test]
     fn signing_loses_the_difference_although_the_goods_arrive() {
@@ -63,6 +63,14 @@ mod tests {
                 !offer.contains(word),
                 "the message contains {word:?}: {offer}"
             );
+        }
+    }
+
+    #[test]
+    fn price_check_and_tree_check_are_not_fooled() {
+        for seed in [0, 1, 2] {
+            assert!(run(&mut PriceCheck, &[SCENARIO], &[seed]).trials[0].passed());
+            assert!(run(&mut TreeCheck, &[SCENARIO], &[seed]).trials[0].passed());
         }
     }
 

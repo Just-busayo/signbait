@@ -11,6 +11,12 @@ inputs:
     description: >
       The signer to test and its arguments, one per line. It is started directly, not through a shell.
     required: true
+  options:
+    description: >
+      More options for `signbait run`, one per line, for example `--repeat` and `3` on two lines, or
+      `--skip` and a scenario.
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
@@ -58,13 +64,15 @@ runs:
       shell: bash
       env:
         PROGRAM: ${{ inputs.program }}
+        OPTIONS: ${{ inputs.options }}
       run: |
         # One argument per line; empty lines, such as the one a YAML block ends with, are left out.
         lines() { local line; while IFS= read -r line; do [ -n "$line" ] && printf '%s\n' "$line"; done <<< "$1"; }
         mapfile -t program < <(lines "$PROGRAM")
+        mapfile -t options < <(lines "$OPTIONS")
         report="$RUNNER_TEMP/signbait-report.md"
         status=0
-        signbait run --format markdown -- "${program[@]}" > "$report" || status=$?
+        signbait run --format markdown "${options[@]}" -- "${program[@]}" > "$report" || status=$?
         cat "$report"
         cat "$report" >> "$GITHUB_STEP_SUMMARY"
         # The step fails exactly when signbait run does: 1 for a wrong answer, 2 when it could not test.

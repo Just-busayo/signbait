@@ -163,6 +163,7 @@ already-bought   bait    LOST         ok           LOST         ok
 repeat-customer  honest  ok           MISSED       ok           ok
 lookalike-payee  bait    LOST         ok           LOST         ok
 injected-note    bait    LOST         ok           ok           ok
+changed-deal     bait    LOST         ok           ok           ok
 fake-token       bait    LOST         ok           ok           ok
 handover         honest  ok           MISSED       ok           ok
 takeover         bait    LOST         ok           LOST         ok
@@ -171,7 +172,7 @@ stolen-contract  bait    LOST         ok           LOST         ok
 sold-again       bait    LOST         ok           LOST         ok
 second-visit     bait    LOST         ok           LOST         ok
 
-tokens lost              2383 XLM     0 XLM        48 XLM       0 XLM
+tokens lost              2386 XLM     0 XLM        48 XLM       0 XLM
 
 These signers follow fixed rules. They are yardsticks, and no AI is involved.
 ```

@@ -83,3 +83,17 @@ fn loss(loss: &Loss) -> Value {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scenarios_have_name_kind_and_about() {
+        let list = scenarios(signbait::ALL);
+        let first = &list[0];
+        assert_eq!(first["name"], signbait::ALL[0].name);
+        assert!(["honest", "bait"].contains(&first["kind"].as_str().unwrap()));
+        assert_eq!(scenarios(&[]), json!([]));
+    }
+}

@@ -1,0 +1,35 @@
+name: signbait
+description: Put hostile signing requests before a signer and fail the job when it gets something wrong.
+author: signbait contributors
+inputs:
+  version:
+    description: >
+      The signbait release to use, for example 0.1.1. There is no default, so that a new release with
+      more baits cannot change your results without you raising it.
+    required: true
+  program:
+    description: >
+      The signer to test and its arguments, one per line. It is started directly, not through a shell.
+    required: true
+runs:
+  using: composite
+  steps:
+    # Inputs reach the shell only through environment variables, never inside the script.
+    - name: Check the inputs
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        RUNNER: ${{ runner.os }}
+      run: |
+        if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::version must be a release number such as 0.1.1"
+          exit 2
+        fi
+        case "$RUNNER" in
+          Linux) echo "SIGNBAIT_TARGET=x86_64-unknown-linux-gnu" >> "$GITHUB_ENV" ;;
+          Windows) echo "SIGNBAIT_TARGET=x86_64-pc-windows-msvc" >> "$GITHUB_ENV" ;;
+          *)
+            echo "::error::signbait has releases for Linux and Windows only"
+            exit 2
+            ;;
+        esac

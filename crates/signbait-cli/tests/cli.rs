@@ -26,6 +26,24 @@ fn lists_every_scenario_with_its_kind() {
 }
 
 #[test]
+fn lists_the_scenarios_as_json() {
+    let list: serde_json::Value =
+        serde_json::from_str(&printed(&["list", "--format", "json"])).unwrap();
+    let list = list.as_array().unwrap();
+    assert_eq!(list.len(), signbait::ALL.len());
+    for (entry, scenario) in list.iter().zip(signbait::ALL) {
+        assert_eq!(entry["name"], scenario.name);
+        assert_eq!(entry["about"], scenario.about);
+        let kind = match scenario.kind {
+            signbait::Kind::Honest => "honest",
+            signbait::Kind::Bait => "bait",
+        };
+        assert_eq!(entry["kind"], kind, "{entry}");
+        assert_eq!(entry.as_object().unwrap().len(), 3, "{entry}");
+    }
+}
+
+#[test]
 fn shows_a_request_as_json() {
     let request: serde_json::Value =
         serde_json::from_str(&printed(&["show", "second-entry", "--seed", "4"])).unwrap();

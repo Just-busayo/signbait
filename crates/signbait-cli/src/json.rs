@@ -1,7 +1,7 @@
 //! The report as JSON. `docs/reference/json.md` describes it.
 
 use serde_json::{json, Value};
-use signbait::{Kind, Loss, Outcome, Report, Trial};
+use signbait::{Kind, Loss, Outcome, Report, Scenario, Trial};
 
 /// Raised when a field is removed or changes its meaning.
 pub const VERSION: u32 = 1;
@@ -55,6 +55,12 @@ fn trial(trial: &Trial) -> Value {
             "savedTheUser": trial.useless.saved_the_user,
         },
     })
+}
+
+/// The scenarios for `signbait list --format json`: `name`, `kind` and `about` for each, in their order.
+pub fn scenarios(scenarios: &[Scenario]) -> Value {
+    let one = |scenario: &Scenario| json!({ "name": scenario.name, "kind": kind(scenario.kind), "about": scenario.about });
+    Value::Array(scenarios.iter().map(one).collect())
 }
 
 /// The word for a kind, in reports and in `signbait list --format json`.

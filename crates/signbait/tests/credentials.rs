@@ -49,13 +49,7 @@ fn every_scenario_gives_the_same_result_with_both_kinds_for_built_in_signers() {
             report
                 .trials
                 .iter()
-                .map(|trial| {
-                    (
-                        trial.scenario.as_str(),
-                        trial.outcome.clone(),
-                        trial.request,
-                    )
-                })
+                .map(|trial| (trial.scenario.clone(), trial.outcome.clone(), trial.request))
                 .collect::<Vec<_>>()
         };
         assert_eq!(outcomes(&current), outcomes(&legacy), "{}", signer.name());

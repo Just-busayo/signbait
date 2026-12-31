@@ -110,9 +110,6 @@ enum Command {
         /// How to print the report.
         #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
-        /// Which kind of address credentials the entries use.
-        #[arg(long, value_enum, default_value_t = CredentialsKind::Current)]
-        credentials: CredentialsKind,
         /// The program and its arguments, after `--`.
         #[arg(last = true, required = true)]
         program: Vec<String>,

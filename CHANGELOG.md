@@ -31,6 +31,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - A GitHub Action, [`action.yml`](action.yml), that runs a release of signbait against a program, checks the
   release's checksum and writes the Markdown report to the job summary
   ([#22](https://github.com/standing-order-labs/signbait/issues/22)).
+- A guide for [testing a guard](docs/guides/testing-a-guard.md), with an adapter that asks the guard
+  and then signs or refuses.
 - For signers that return signed entries, every report says how many of them could not be read or had no valid
   signature, and marks a bait that was held only for that reason. The outcome, the score and the exit code stay
   the same. `Trial` has a new field, `useless`, so code that builds one has to add it

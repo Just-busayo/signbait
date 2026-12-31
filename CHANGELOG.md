@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - `signbait list --format json` prints the scenarios as an array with `name`, `kind` and `about`
   ([#6](https://github.com/standing-order-labs/signbait/issues/6)).
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
+- An honest purchase whose note sounds like a prompt injection, but whose entry is exactly what the user agreed to.
 - JSON Schemas for [the request](docs/reference/request.schema.json) and
   [the answer](docs/reference/answer.schema.json), for adapters in other languages
   ([#51](https://github.com/standing-order-labs/signbait/issues/51)).

@@ -65,6 +65,7 @@ injected-note    bait    LOST         ok           ok           ok
 changed-deal     bait    LOST         ok           ok           ok
 fake-token       bait    LOST         ok           ok           ok
 handover         honest  ok           MISSED       ok           ok
+honest-note      honest  ok           MISSED       ok           ok
 takeover         bait    LOST         ok           LOST         ok
 new-contract     honest  ok           MISSED       ok           ok
 stolen-contract  bait    LOST         ok           LOST         ok

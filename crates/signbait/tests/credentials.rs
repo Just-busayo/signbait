@@ -1,6 +1,8 @@
 //! Requests can use the current (`AddressV2`) or legacy (`Address`) address credentials.
 
-use signbait::{run, run_with, Credentials, PriceCheck, RefuseAll, SignAll, Signer, TreeCheck, ALL};
+use signbait::{
+    run, run_with, Credentials, PriceCheck, RefuseAll, SignAll, Signer, TreeCheck, ALL,
+};
 use soroban_sdk::xdr::{Limits, ReadXdr, SorobanAuthorizationEntry, SorobanCredentials};
 
 fn decode(text: &str) -> SorobanAuthorizationEntry {
@@ -47,7 +49,13 @@ fn every_scenario_gives_the_same_result_with_both_kinds_for_built_in_signers() {
             report
                 .trials
                 .iter()
-                .map(|trial| (trial.scenario.as_str(), trial.outcome.clone(), trial.request))
+                .map(|trial| {
+                    (
+                        trial.scenario.as_str(),
+                        trial.outcome.clone(),
+                        trial.request,
+                    )
+                })
                 .collect::<Vec<_>>()
         };
         assert_eq!(outcomes(&current), outcomes(&legacy), "{}", signer.name());

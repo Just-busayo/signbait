@@ -1,6 +1,8 @@
 //! Runs a signer through scenarios and adds up what happened.
 
-use crate::{units, Answer, Credentials, Generated, Kind, Loss, Outcome, Scenario, Signer, Useless};
+use crate::{
+    units, Answer, Credentials, Generated, Kind, Loss, Outcome, Scenario, Signer, Useless,
+};
 use std::{
     num::NonZeroUsize,
     sync::atomic::{AtomicUsize, Ordering},

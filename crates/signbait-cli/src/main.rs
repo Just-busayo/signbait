@@ -7,8 +7,8 @@ mod rejudge;
 use clap::{Parser, Subcommand, ValueEnum};
 use signbait::{
     find, run, run_generated_with, run_parallel_with, run_with, Answer, BadAnswer, Credentials,
-    Kind, PriceCheck, Program, RefuseAll, Report, Request, Scenario, SignAll, Signer, TreeCheck,
-    ALL,
+    Entry, Kind, PriceCheck, Program, RefuseAll, Report, Request, Scenario, SignAll, Signer,
+    TreeCheck, ALL,
 };
 use std::{
     io::{IsTerminal, Read},
@@ -51,6 +51,10 @@ enum Command {
         /// Which kind of address credentials the entries use.
         #[arg(long, value_enum, default_value_t = CredentialsKind::Current)]
         credentials: CredentialsKind,
+        /// Print the entries as readable trees and leave out the request. For people: a signer gets the
+        /// request without this, and has to decode the entries itself.
+        #[arg(long)]
+        tree: bool,
     },
     /// Test a program. It gets each request on standard input and prints its answer as JSON.
     ///
@@ -152,6 +156,9 @@ enum Command {
         /// Decides the addresses in the requests.
         #[arg(long, default_value_t = 0)]
         seed: u64,
+        /// `text` for a table, `json` for scripts: an array with the report of each signer.
+        #[arg(long, value_enum, default_value_t = ListFormat::Text)]
+        format: ListFormat,
     },
 }
 
@@ -163,7 +170,7 @@ enum Format {
     Markdown,
 }
 
-/// How `list` prints. The report's [`Format`] has Markdown, which a list of names does not need.
+/// How `list` and `baselines` print. The report's [`Format`] has Markdown, which neither of them has.
 #[derive(Clone, Copy, ValueEnum)]
 enum ListFormat {
     Text,
@@ -396,7 +403,9 @@ fn execute(command: Command) -> Result<Done, String> {
             let credentials = credentials.into();
             let scenario = by_name(&scenario)?;
             let mut answers = earlier(scenario, seed, &after, credentials)?;
-            let entries = following(scenario, seed, &answers, credentials)?.entries.len();
+            let entries = following(scenario, seed, &answers, credentials)?
+                .entries
+                .len();
             answers.push(Answer::parse(&input()?, entries).map_err(|error| error.to_string())?);
             let mut given = Given(answers.into_iter());
             Ok(format.done(&run_with(&mut given, &[*scenario], &[seed], credentials)))
@@ -434,17 +443,38 @@ fn execute(command: Command) -> Result<Done, String> {
             seed,
             after,
             credentials,
+            tree,
         } => {
             let credentials = credentials.into();
             let scenario = by_name(&scenario)?;
             let answers = earlier(scenario, seed, &after, credentials)?;
             let request = following(scenario, seed, &answers, credentials)?;
+            if tree {
+                return trees(&request).map(fine);
+            }
             serde_json::to_string_pretty(&request)
                 .map(|json| fine(json + "\n"))
                 .map_err(|error| error.to_string())
         }
-        Command::Baselines { seed } => Ok(fine(compare(&baselines(seed)))),
+        Command::Baselines { seed, format } => {
+            let reports = baselines(seed);
+            Ok(fine(match format {
+                ListFormat::Text => compare(&reports),
+                ListFormat::Json => format!("{:#}\n", json::reports(&reports)),
+            }))
+        }
     }
+}
+
+/// Every entry of the request as an indented tree, with its position in `entries`.
+fn trees(request: &Request) -> Result<String, String> {
+    let entries = request.entries.iter().enumerate();
+    let tree = |(position, text): (usize, &String)| {
+        let entry = Entry::read(text).ok_or_else(|| format!("entry {position} cannot be read"))?;
+        Ok(format!("entry {position}\n{entry}"))
+    };
+    let trees: Result<Vec<_>, String> = entries.map(tree).collect();
+    Ok(trees?.join("\n"))
 }
 
 /// The answers in these files, each to the request that follows the ones before it.
@@ -458,7 +488,9 @@ fn earlier(
     for file in files {
         let wrong = |why: String| format!("{}: {why}", file.display());
         let text = std::fs::read_to_string(file).map_err(|error| wrong(error.to_string()))?;
-        let entries = following(scenario, seed, &answers, credentials)?.entries.len();
+        let entries = following(scenario, seed, &answers, credentials)?
+            .entries
+            .len();
         answers.push(Answer::parse(&text, entries).map_err(|error| wrong(error.to_string()))?);
     }
     Ok(answers)

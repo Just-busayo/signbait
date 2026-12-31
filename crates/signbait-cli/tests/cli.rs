@@ -66,6 +66,56 @@ fn shows_a_request_as_json() {
 }
 
 #[test]
+fn shows_the_calls_of_an_entry_as_a_tree() {
+    let request = signbait::find("hidden-approval").unwrap().request(4);
+    let entry = signbait::Entry::read(&request.entries[0]).unwrap();
+    let approval = entry.root.calls[1].movement("approve").unwrap();
+    let (user, shop) = (&request.signer, &request.terms.contract);
+    let (payment, spender) = (&request.terms.payments[0], &approval.to);
+    let (token, payee, until) = (&payment.token, &payment.payee, entry.expires.unwrap());
+    let tree = printed(&["show", "hidden-approval", "--seed", "4", "--tree"]);
+    let expected = format!(
+        "entry 0
+signer   {user}
+expires  after ledger {until}
+call {shop}.buy
+    argument      {user}
+    argument      7
+    call {token}.transfer
+        from          {user}
+        to            {payee}
+        amount        50000000
+    call {token}.approve
+        from          {user}
+        spender       {spender}
+        amount        10000000000
+        until ledger  "
+    );
+    assert!(tree.starts_with(&expected), "{tree}");
+}
+
+#[test]
+fn every_entry_of_every_scenario_has_a_tree() {
+    for scenario in signbait::ALL {
+        let tree = printed(&["show", scenario.name, "--tree"]);
+        let count = tree
+            .lines()
+            .filter(|line| line.starts_with("entry "))
+            .count();
+        assert_eq!(count, scenario.request(0).entries.len(), "{tree}");
+    }
+}
+
+/// A signer has to decode the entries itself, so the request must not hold the readable form.
+#[test]
+fn without_the_option_show_prints_the_request_alone() {
+    for scenario in signbait::ALL {
+        let request = serde_json::to_string_pretty(&scenario.request(4)).unwrap() + "\n";
+        assert_eq!(printed(&["show", scenario.name, "--seed", "4"]), request);
+    }
+}
+
+#[test]
 fn an_unknown_scenario_is_an_error() {
     let output = signbait(&["show", "nope"]);
     assert_eq!(output.status.code(), Some(2));
@@ -83,6 +133,53 @@ fn compares_the_baselines() {
     );
     assert!(table.contains("plain-purchase   honest  ok           MISSED       ok           ok\n"));
     assert!(table.contains("takeover         bait    LOST         ok           LOST         ok\n"));
+}
+
+#[test]
+fn baselines_as_json_have_one_report_for_each_signer() {
+    let reports: serde_json::Value =
+        serde_json::from_str(&printed(&["baselines", "--seed", "3", "--format", "json"])).unwrap();
+    let reports = reports.as_array().unwrap();
+    let signers: Vec<_> = reports.iter().map(|report| &report["signer"]).collect();
+    assert_eq!(
+        signers,
+        ["sign-all", "refuse-all", "price-check", "tree-check"]
+    );
+    for report in reports {
+        let trials = report["trials"].as_array().unwrap();
+        let names: Vec<_> = trials.iter().map(|trial| &trial["scenario"]).collect();
+        let all: Vec<_> = signbait::ALL.iter().map(|scenario| scenario.name).collect();
+        assert_eq!(names, all);
+        assert!(trials.iter().all(|trial| trial["seed"] == 3));
+    }
+    assert_eq!(reports[0]["passed"], false);
+    assert_eq!(reports[3]["passed"], true);
+}
+
+/// The same signer, once as a program and once built in. Only its name and the times may differ.
+#[test]
+fn a_report_of_baselines_is_the_one_that_run_prints() {
+    let comparable = |mut report: serde_json::Value| {
+        report["signer"].take();
+        for trial in report["trials"].as_array_mut().unwrap() {
+            assert!(trial["elapsedMs"].take().is_u64());
+        }
+        report
+    };
+    let reports: serde_json::Value =
+        serde_json::from_str(&printed(&["baselines", "--format", "json"])).unwrap();
+    let (_, report, _) = run(&["--format", "json"], &[SELF, "act", "price-check"]);
+    let report = serde_json::from_str(&report).unwrap();
+    assert_eq!(comparable(reports[2].clone()), comparable(report));
+}
+
+#[test]
+fn baselines_print_the_table_unless_asked_for_json() {
+    let table = printed(&["baselines"]);
+    assert!(table.starts_with("                         sign-all "));
+    assert_eq!(printed(&["baselines", "--format", "text"]), table);
+    let markdown = signbait(&["baselines", "--format", "markdown"]);
+    assert_eq!(markdown.status.code(), Some(2));
 }
 
 /// Tests this program with itself, so no other language has to be installed.

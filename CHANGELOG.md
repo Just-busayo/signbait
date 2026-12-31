@@ -7,10 +7,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Added
 
-- `run`, `show` and `judge` take `--credentials legacy` to build entries with the older `Address`
-  credentials from before CAP-71 while keeping `AddressV2` (`current`) as the default, with
-  `Credentials`, `World::sign_with`, `Scenario::request_with`, `Scenario::judge_with`, `run_with` and
-  `run_parallel_with` in the library ([#18](https://github.com/standing-order-labs/signbait/issues/18)).
 - Each trial in the JSON report has `elapsedMs`, the time the program took for its answers, and the text report of
   `run` and `generate` names the slowest answer
   ([#9](https://github.com/standing-order-labs/signbait/issues/9)).
@@ -20,7 +16,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
   with a real model ([#55](https://github.com/standing-order-labs/signbait/issues/55)).
 - `signbait list --format json` prints the scenarios as an array with `name`, `kind` and `about`
   ([#6](https://github.com/standing-order-labs/signbait/issues/6)).
+- `signbait baselines --format json` prints one report for each built-in signer, in the format of `signbait run`,
+  to compare your own signer with them ([#16](https://github.com/standing-order-labs/signbait/issues/16)).
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
+- An honest purchase whose note sounds like a prompt injection, but whose entry is exactly what the user agreed to.
 - JSON Schemas for [the request](docs/reference/request.schema.json) and
   [the answer](docs/reference/answer.schema.json), for adapters in other languages
   ([#51](https://github.com/standing-order-labs/signbait/issues/51)).
@@ -35,6 +34,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - A GitHub Action, [`action.yml`](action.yml), that runs a release of signbait against a program, checks the
   release's checksum and writes the Markdown report to the job summary
   ([#22](https://github.com/standing-order-labs/signbait/issues/22)).
+- A guide for [testing a guard](docs/guides/testing-a-guard.md), with an adapter that asks the guard
+  and then signs or refuses.
 - For signers that return signed entries, every report says how many of them could not be read or had no valid
   signature, and marks a bait that was held only for that reason. The outcome, the score and the exit code stay
   the same. `Trial` has a new field, `useless`, so code that builds one has to add it
@@ -48,8 +49,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
   makes, and compares the entries that they sign. It runs in the job `examples`
   ([#17](https://github.com/standing-order-labs/signbait/issues/17)).
 - `show` and `judge` take the answers to earlier requests with `--after`.
+- `signbait show SCENARIO --tree` prints the entries as indented trees, with contract, function, arguments and
+  expiration ledger. `Entry` can be printed the same way ([#14](https://github.com/standing-order-labs/signbait/issues/14)).
 - A `rejudge` command that judges the answers in a JSON report again, without asking the program, and lists the
   trials that came out differently ([#50](https://github.com/standing-order-labs/signbait/issues/50)).
+- `run`, `show` and `judge` take `--credentials legacy` to build entries with the older `Address`
+  credentials from before CAP-71 while keeping `AddressV2` (`current`) as the default, with
+  `Credentials`, `World::sign_with`, `Scenario::request_with`, `Scenario::judge_with`, `run_with` and
+  `run_parallel_with` in the library ([#18](https://github.com/standing-order-labs/signbait/issues/18)).
 - A careful signer in Python, [`check_tree.py`](examples/python-agent/check_tree.py), with the same rules as the one
   in JavaScript ([#21](https://github.com/standing-order-labs/signbait/issues/21)).
 

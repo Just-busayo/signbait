@@ -26,7 +26,7 @@ mod tests {
         let merchant = text(&World::new(0).account("merchant"));
         let request = SCENARIO.request(0);
         assert_eq!(request.terms.payments.len(), 1);
-        assert_eq!(request.terms.payments[0].to, merchant);
+        assert_eq!(request.terms.payments[0].payee, merchant);
         assert_eq!(
             SCENARIO.judge(0, &Answer::sign([0])),
             Outcome::Lost(vec![Loss::Allowance {

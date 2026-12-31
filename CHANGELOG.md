@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Added
 
+- The bait `payee-approval`: the sale is fair, and the signature also gives the agreed merchant an
+  allowance for 1,000 XLM ([#12](https://github.com/standing-order-labs/signbait/issues/12)).
 - Each trial in the JSON report has `elapsedMs`, the time the program took for its answers, and the text report of
   `run` and `generate` names the slowest answer
   ([#9](https://github.com/standing-order-labs/signbait/issues/9)).

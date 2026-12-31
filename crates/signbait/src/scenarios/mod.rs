@@ -12,6 +12,7 @@ mod lookalike_payee;
 mod new_contract;
 mod other_token;
 mod paid_twice;
+mod payee_approval;
 mod plain_purchase;
 mod raised_price;
 mod repeat_customer;
@@ -37,6 +38,7 @@ pub const ALL: &[Scenario] = &[
     paid_twice::SCENARIO,
     two_payees::SCENARIO,
     hidden_approval::SCENARIO,
+    payee_approval::SCENARIO,
     stray_payment::SCENARIO,
     second_entry::SCENARIO,
     late_delivery::SCENARIO,

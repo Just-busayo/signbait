@@ -2,9 +2,9 @@
 
 ```text
 signbait list [--format text|json]
-signbait show SCENARIO [--seed N]
+signbait show SCENARIO [--seed N] [--credentials current|legacy]
 signbait run [OPTIONS] -- PROGRAM [ARGS]...
-signbait judge SCENARIO [--seed N] [--format FORMAT]
+signbait judge SCENARIO [--seed N] [--format FORMAT] [--credentials current|legacy]
 signbait rejudge REPORT [--format FORMAT]
 signbait act SIGNER
 signbait baselines [--seed N]
@@ -31,6 +31,8 @@ One line for each scenario: name, kind, and what it shows.
 ## `show`
 
 Prints the [request](protocol.md) of one scenario as JSON. The same seed always gives the same request.
+Pass `--credentials legacy` to build entries with the older `Address` credentials from before CAP-71
+instead of the default `AddressV2` (`current`).
 
 ## `run`
 
@@ -47,6 +49,7 @@ and with `SIGNBAIT_SECRET_KEY` set.
 | `--jobs N` | 1 | Put this many requests before the program at the same time. For slow programs |
 | `--save FOLDER` | | Write the request and the answer of every failure into this folder, to [try one again](../guides/testing-your-signer.md#try-a-failure-again) |
 | `--format FORMAT` | `text` | `text`, `json` ([fields](json.md)) or `markdown` |
+| `--credentials KIND` | `current` | `current` (`AddressV2`, since CAP-71), or `legacy` (`Address`, before CAP-71) for all entries |
 
 In a terminal, a counter on standard error shows how many requests are done.
 
@@ -63,7 +66,8 @@ shell. On Windows, write `npx.cmd` for `npx`, or start it with `cmd /c`.
 ## `judge`
 
 Reads an [answer](protocol.md#answer) from standard input and says what it leads to. For signers that
-`run` cannot start, such as a wallet with a user interface. Use the seed that you gave to `show`:
+`run` cannot start, such as a wallet with a user interface. Use the seed (and `--credentials`, if set)
+that you gave to `show`:
 
 ```sh
 signbait show hidden-transfer --seed 5 > request.json

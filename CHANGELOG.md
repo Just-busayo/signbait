@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Added
 
+- `run`, `show` and `judge` take `--credentials legacy` to build entries with the older `Address`
+  credentials from before CAP-71 while keeping `AddressV2` (`current`) as the default, with
+  `Credentials`, `World::sign_with`, `Scenario::request_with`, `Scenario::judge_with`, `run_with` and
+  `run_parallel_with` in the library ([#18](https://github.com/standing-order-labs/signbait/issues/18)).
 - Each trial in the JSON report has `elapsedMs`, the time the program took for its answers, and the text report of
   `run` and `generate` names the slowest answer
   ([#9](https://github.com/standing-order-labs/signbait/issues/9)).
